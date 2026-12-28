@@ -1,0 +1,129 @@
+// A copy on the free plan (free/README.md). The main site's config is ../wrangler.jsonc.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "lexicommons",
+  "main": "entry.ts",
+  "compatibility_date": "2026-10-20",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/*",
+      "!/models/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lexicommons",
+      "database_id": "PASTE_D1_DATABASE_ID"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "PASTE_KV_NAMESPACE_ID"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PRACTICE",
+        "class_name": "PracticeRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1-practice",
+      "new_sqlite_classes": [
+        "PracticeRoom"
+      ]
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "GATE_LIMITER",
+      "namespace_id": "8101",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    },
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "8102",
+      "simple": {
+        "limit": 60,
+        "period": 60
+      }
+    },
+    {
+      "name": "API_LIMITER",
+      "namespace_id": "8103",
+      "simple": {
+        "limit": 240,
+        "period": 60
+      }
+    },
+    {
+      "name": "SESSION_LIMITER",
+      "namespace_id": "8104",
+      "simple": {
+        "limit": 1200,
+        "period": 60
+      }
+    },
+    {
+      "name": "ERRORS_LIMITER",
+      "namespace_id": "8105",
+      "simple": {
+        "limit": 30,
+        "period": 60
+      }
+    },
+    {
+      "name": "BUGS_LIMITER",
+      "namespace_id": "8106",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://lexicommons.makssobo321.workers.dev",
+    "RP_ID": "lexicommons.makssobo321.workers.dev",
+    "EMAIL_FROM": "",
+    "RP_NAME": "Lexicommons",
+    "GATE_ENABLED": "false",
+    "GATE_PUBLIC_PAGES": "false",
+    "PLAN_ENABLED": "false",
+    "OWN_KEY_ENABLED": "false",
+    "GOOGLE_CLIENT_ID": "",
+    "DROPBOX_APP_KEY": "",
+    "ONEDRIVE_CLIENT_ID": "",
+    "STORAGE_REDIRECT_URI": "https://lexicommons.makssobo321.workers.dev/app/storage/callback",
+    "GOOGLE_SIGNIN_CLIENT_ID": "",
+    "GITHUB_CLIENT_ID": "",
+    "APPLE_SERVICES_ID": "",
+    "APPLE_TEAM_ID": "",
+    "APPLE_KEY_ID": "",
+    "COMMUNITY_SHARING": "admins",
+    "SIGNUPS": "open"
+  },
+  "triggers": {
+    "crons": [
+      "*/15 * * * *"
+    ]
+  },
+  "observability": {
+    "enabled": true
+  }
+}
