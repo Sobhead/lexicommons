@@ -22,13 +22,13 @@
     {
       "binding": "DB",
       "database_name": "lexicommons",
-      "database_id": "PASTE_D1_DATABASE_ID"
+      "database_id": "da6284b1-c9f6-46e7-aec5-84e15d672e2e"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "OAUTH_KV",
-      "id": "PASTE_KV_NAMESPACE_ID"
+      "id": "5e3e277fb8974da89b57b915dcc72a42"
     }
   ],
   "durable_objects": {
