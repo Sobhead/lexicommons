@@ -1,6 +1,17 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.5",
+    name: "Tiny stories",
+    notes: [
+      "24 stories, under Training on Study. Each one uses only words from lessons you've finished, and a new one opens every few lessons",
+      "Every line is said out loud, and the people in them have different voices",
+      "Tap a word for its meaning, or Show English for the whole line",
+      "Once in each story you choose what someone says. At the end there are two questions, and you can hear it all again",
+      "The first time you finish a story you get 100 coins",
+    ],
+  },
+  {
     version: "1.4",
     name: "Quests and speed",
     notes: [

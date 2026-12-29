@@ -10,9 +10,9 @@ const L = await import("../public/js/study/letters.js");
 const { addDays, dayKey } = await import("../public/js/know/streak.js");
 const { outfit } = await import("../public/js/character/outfits.js");
 
-const all = { deck: true, letters: 60, alike: true, lesson: true, lessons: 9, kanji: 9, best: 20 };
-const nothing = { deck: true, letters: 0, alike: false, lesson: true, lessons: 0, kanji: 0, best: 0 };
-const sortOf = { right: "work", sessions: "work", lessons: "work", combo: "skill", letters: "skill", recall: "skill", kanji: "skill", speed: "game", words: "game", alike: "game", heard: "game" };
+const all = { deck: true, letters: 60, alike: true, lesson: true, lessons: 9, stories: 2, kanji: 9, best: 20 };
+const nothing = { deck: true, letters: 0, alike: false, lesson: true, lessons: 0, stories: 0, kanji: 0, best: 0 };
+const sortOf = { right: "work", sessions: "work", lessons: "work", combo: "skill", letters: "skill", recall: "skill", kanji: "skill", speed: "game", words: "game", alike: "game", heard: "game", story: "game" };
 const seen = new Set();
 let before = [];
 for (let i = 0, day = "2026-12-01"; i < 400; i++, day = addDays(day, 1)) {
@@ -47,7 +47,7 @@ early.answer("right");
 early.answer("right");
 early.leave();
 early.leave();
-assert.deepEqual(X.tallyToday(), { right: 9, recall: 2, sessions: 1, lessons: 0, letters: 4, words: 0, alike: 0, kanji: 0, heard: 0, combo: 6, speed: 0 });
+assert.deepEqual(X.tallyToday(), { right: 9, recall: 2, sessions: 1, lessons: 0, letters: 4, words: 0, alike: 0, kanji: 0, heard: 0, story: 0, combo: 6, speed: 0 });
 // Quests pay once; the chest opens once; the day's three are picked once.
 X.keepQuests(day, ["right:5", "combo:6", "speed:10"]);
 X.keepQuests(day, ["right:9"]);

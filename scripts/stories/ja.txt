@@ -1,0 +1,282 @@
+# The Japanese stories (scripts/build-stories.mjs makes public/stories/ja.json from this). Every word, spaces between, has to be in a lesson of
+# path-ja up to the one a story comes after. A story: "== id | lesson it comes after | title | picture | who's in it".
+# A line: "T: words = English". A reply to choose: "T? what to say | words = English | wrong words | wrong words". A question: "? asked | right | wrong | wrong".
+# People: T Tinta, C the cat, S your sister, M your mom, O the demon, W the waiter, D the doctor, F the fox.
+
+== cafe | l002 | At the café | ☕ | T C W
+T: すみません、 お茶 を 一つ お願いします。 = Excuse me, one tea, please.
+W: はい、 ありがとうございます。 = Sure, thank you.
+C? The cat orders a coffee. | 私 は コーヒー を お願いします。 = A coffee for me, please. | いいえ、 けっこうです。 | 私 は お水 を 飲みます。
+W: はい、 牛乳。 = Here you go: milk.
+T: 牛乳。 いいえ、 けっこうです。 = Milk? No, thank you.
+C: 牛乳。 私 は 牛乳 を 飲みます。 = Milk! I'll drink the milk.
+? What did Tinta order? | Tea | Coffee | Milk
+? Who drinks the milk? | The cat | Tinta | Nobody
+
+== hello | l001 | A friend stops by | 👋 | T C
+T: こんにちは。 元気 です か。 = Hello! How are you?
+C: はい、 とても 元気 です。 = Great, thanks.
+T: 私 も 元気 です。 = I'm good too.
+C: コーヒー を 飲みます か。 = Do you want a coffee?
+T? Tinta would rather have tea. | いいえ、 私 は お茶 を 飲みます。 = No, I'll have tea. | はい、 コーヒー を 飲みます。 | はい、 私 も 元気 です。
+C: 私 は 食べます。 = I'm going to eat.
+T: 私 も 食べます。 = Me too!
+? How is the cat? | Great | Not so good | It doesn't say
+? What will Tinta drink? | Tea | Coffee | Water
+
+== newspaper | l004 | The newspaper | 📰 | T C
+T: 何 を 読んでいます か。 = What are you reading?
+C: 新聞 を 読んでいます。 = The newspaper.
+T: 私 は 本 を 読んでいます。 = I'm reading a book.
+C: 何 を 飲んでいます か。 = What are you drinking?
+T? It's tea. | お茶 を 飲んでいます。 = Tea. | 本 を 読んでいます。 | はい、 元気 です。
+C: 私 も お茶 を 飲みます。 = I'll have some tea too.
+T: 私 は 新聞 を 読みます。 = Then I'll read the newspaper!
+? What was the cat reading at the start? | The newspaper | A book | Nothing
+? What does Tinta do while the cat gets tea? | Takes the newspaper | Drinks coffee | Eats
+
+== phone | l005 | Where's my phone? | 📱 | T C
+T: スマホ は どこ です か。 = Where's my phone?
+C: テーブル の 上 です か。 = Is it on the table?
+T: いいえ。 = No.
+C: かばん の 中 です か。 = Is it in your bag?
+T: かばん は どこ です か。 = Where's my bag?
+C? The bag is on the table. | かばん は テーブル の 上 です。 = Your bag is on the table. | テーブル は かばん の 上 です。 | テーブル は どこ です か。
+T: スマホ は かばん の 中 です。 ありがとうございます。 = My phone's in the bag. Thank you!
+? Where was the phone? | In the bag | On the table | Under the table
+? Where was the bag? | On the table | In the car | At home
+
+== carkey | l007 | One small problem | 🚗 | T C
+C: 私 の 鍵 は ここ です。 = I've got my key.
+T: 私 の 鍵 は どこ です か。 = Where's my key?
+C: かばん の 中 です か。 = Is it in your bag?
+T: いいえ。 車 は どこ です か。 = No. Where's the car?
+C: 車 は あそこ です。 = The car's over there.
+T? Tinta remembers: it's still in the car. | 鍵 は まだ 車 の 中 です。 = The key is still in the car. | 車 は まだ かばん の 中 です。 | 鍵 は テーブル の 上 です。
+C: 車 の 鍵 です か。 = The car key?
+T: はい、 車 の 鍵 です。 = Yes. The car key.
+? Where is Tinta's key? | In the car | In the bag | Over there
+? Why is that a problem? | It's the key that opens the car | It's the cat's key | The car is gone
+
+== whosetea | idea-possessive | Who's drinking my tea? | 🍵 | T C O
+T: お茶 の 準備 は いい です か。 = Is the tea ready?
+C: はい、 もう いい です。 = Yes, it's ready.
+T: 私 の お茶 は どこ です か。 = Where's my tea?
+C: テーブル の 上 です。 = On the table.
+T: 私 の お茶 を 飲んでいます か。 = Are you drinking my tea?
+C? The cat's cup is the cat's own. | いいえ、 私 の です。 = No, this one's mine. | はい、 友達 の です。 | はい、 まだ です。
+O: すみません、 友達 の お茶 を 飲んでいます。 = Sorry, I'm drinking my friend's tea.
+? Who drank Tinta's tea? | The demon | The cat | Nobody
+? What was the cat drinking? | Its own tea | Tinta's tea | Coffee
+
+== athome | l010 | Home at last | 🏠 | T M
+T: 家 に 帰ります。 = I'm going home.
+T: 母 は 家 に います。 = My mom's at home.
+M: コーヒー を 飲みます か。 = Would you like some coffee?
+T? Tinta wants water. | お水 を お願いします。 = Water, please. | 家 に 帰ります か。 | 鍵 を お願いします。
+M: テーブル の 上 に お水 が あります。 = There's water on the table.
+T: 母 は 新聞 を 読みます。 私 は 本 を 読みます。 = Mom reads the newspaper. I'll read my book.
+M: 本 は まだ 車 の 中 です。 = Your book's still in the car.
+? Where is Tinta's mom? | At home | In the car | At work
+? Where is the book? | In the car | On the table | In the bag
+
+== together | l011 | Let's eat | 🍽️ | T C
+C: 一緒 に 食べましょう。 = Let's eat together.
+T: はい、 私 も 食べたい です。 = Yes, I want to eat too.
+C: コーヒー を 飲みます か。 = Coffee?
+T: 私 は コーヒー を 飲みません。 = I don't drink coffee.
+C: 何 が 飲みたい です か。 = What do you want to drink?
+T? You know Tinta by now. | お茶 が 飲みたい です。 = I want some tea. | 新聞 を 読んで ください。 | コーヒー が 飲みたい です。
+C: 一緒 に お茶 を 飲みましょう。 = Let's have tea together.
+? What doesn't Tinta drink? | Coffee | Tea | Water
+? What do they do in the end? | Have tea together | Go home | Read the newspaper
+
+== wrongbag | l014 | The wrong bag | 👜 | T C
+C: かばん の 中 に 鍵 が ありません。 = My key isn't in the bag.
+T: 手伝えます。 = I can help.
+T: この 鍵 です か。 = Is it this key?
+C: いいえ、 これ は 車 の 鍵 です。 = No, this is a car key.
+T: この かばん は 母 の です。 = This bag is my mom's!
+C? The cat finds the right bag. | 私 の かばん は ここ です。 = My bag's here. | 母 の 車 は あそこ です。 | 私 は まだ 仕事 です。
+C: 鍵 も あります。 = And here's my key.
+T: 一緒 に 帰りましょう。 = Let's go home together.
+? Whose bag was it? | Tinta's mom's | The cat's | Tinta's
+? What key was in it? | A car key | The cat's key | No key at all
+
+== whoisit | l016 | Someone's there | 🚪 | T C O
+C: だれか います か。 = Is someone there?
+T: はい、 だれか います。 = Yes, there's somebody.
+C: だれ です か。 = Who is it?
+T: ドア を 開けましょう か。 = Shall I open the door?
+C? The cat says yes. | はい、 開けて ください。 = Yes, please open it. | いいえ、 お茶 です。 | はい、 飲んで ください。
+O: こんにちは。 この スマホ は だれ の です か。 = Hello. Whose phone is this?
+T: それ は 私 の スマホ です。 ありがとうございます。 = That's my phone! Thank you.
+? Who was at the door? | The demon | Tinta's mom | Nobody
+? Why did it come? | To bring back a phone | To drink tea | To open the car
+
+== lostkey | l018 | Help me look | 🔑 | T S
+S: 今日、 鍵 を なくしました。 = I lost my key today.
+T: 手伝いましょう か。 = Shall I help you?
+S: はい、 お願いします。 今、 時間 が あります か。 = Yes, please. Do you have time now?
+T? Tinta has time. | はい、 一緒 に 探しましょう。 = Yes, let's look together. | いいえ、 仕事 が あります。 | はい、 家 に 帰ります。
+S: かばん の 中 に ありません。 テーブル の 上 に も ありません。 = It isn't in my bag. It isn't on the table either.
+T: 鍵 は ドア に あります。 = The key is in the door.
+S: ありがとうございます。 もう なくしません。 = Thank you! I won't lose it again.
+? Where was the key? | In the door | In the bag | On the table
+? Who lost it? | Tinta's sister | Tinta | Tinta's mom
+
+== underthetable | l021 | Under the table | 💴 | T C W
+T: テーブル の 下 に 何か あります。 = There's something under the table.
+C: 何 です か。 = What is it?
+T: お金 です。 = Money.
+C: それ は だれ の お金 です か。 = Whose money is that?
+T: 私 の です。 今日、 お金 を なくしました。 = It's mine! I lost some money today.
+C? The cat sees its chance. | すみません、 コーヒー を 一つ お願いします。 = Excuse me, one coffee, please! | すみません、 お金 が ありません。 | 家 に 帰りましょう。
+W: はい。 だれ が 払います か。 = Sure. Who's paying?
+T: 私 が 払います。 = I am.
+? What was under the table? | Money | A key | A phone
+? Who pays for the cat's coffee? | Tinta | The cat | The waiter
+
+== doctor | idea-question-word | The man with no bag | 🩺 | T S D
+T: あそこ に 男 の 人 が います。 = There's a man over there.
+S: その 人 を 知っています か。 = Do you know him?
+T: いいえ。 何か を 探しています。 = No. He's looking for something.
+D: すみません、 今日、 かばん を なくしました。 = Excuse me, I lost my bag today.
+T? Tinta has an idea. | テーブル の 下 を 見ました か。 = Did you look under the table? | いつ 家 に 帰ります か。 | どうして コーヒー を 飲みます か。
+D: かばん は ここ です。 ありがとうございます。 = Here it is! Thank you.
+S: 医者 です か。 = Are you a doctor?
+D: はい、 二 時 に 予約 が あります。 = Yes. I have an appointment at two.
+T: 母 の 予約 も 二 時 です。 = My mom's appointment is at two as well!
+? What did the man lose? | His bag | His key | His phone
+? Who is he probably seeing at two? | Tinta's mom | Tinta's sister | The cat
+
+== coffeeforall | l025 | Coffee for everyone | 🫖 | T S C
+S: みんな が 来ます。 = Everyone's coming.
+T: いつ 来ます か。 = When are they coming?
+S: 二 時 に 来ます。 = At two.
+T: コーヒー を 作りましょう か。 = Shall I make coffee?
+S? Your sister needs help. | はい、 ちょっと 手伝って ください。 = Yes, give me a hand, please. | いいえ、 ここ に 住んでいます。 | はい、 新聞 を 読んで ください。
+T: コーヒー が ありません。 友達 に 電話します。 = There's no coffee. I'll call a friend.
+C: 私 が コーヒー を 作ります。 = I'll make the coffee.
+S: みんな で 飲みましょう。 = Let's all drink it together.
+? When does everyone come? | At two | At three | Tomorrow
+? What was missing? | Coffee | Tea | A table
+
+== quietevening | l028 | A quiet evening | 🌙 | T C
+T: 今晩 は 一人 で 家 に います。 = I'm home alone this evening.
+T: 家 は とても 静か です。 = The house is very quiet.
+T: お茶 を 飲みます。 本 を 読みます。 = I drink tea. I read a book.
+C: すみません、 ドア の 外 で 待っています。 = Excuse me, I'm waiting outside the door.
+T: だれ です か。 = Who is it?
+C? The cat has a question. | 私 です。 ちょっと 質問 が あります。 = It's me. I've got a quick question. | 予約 は 三 時 です。 | はい、 一人 で 食べます。
+T: 何 を 聞きたい です か。 = What do you want to ask?
+C: 今晩、 一緒 に 食べます か。 = Are we eating together tonight?
+? How was the house? | Very quiet | Very busy | Very big
+? What does the cat want? | To eat together | A book | To go home
+
+== howmuch | l031 | Too good to share | 🧾 | T C W
+T: すみません、 この コーヒー は いくら です か。 = Excuse me, how much is this coffee?
+W: 三百 円 です。 = It's 300 yen.
+T: お金 は 二百 円 あります。 = I have 200 yen.
+W? There's something cheaper. | この お茶 は 二百 円 です。 = This tea is 200 yen. | この コーヒー は おいしい です。 | 車 は 三百 円 です。
+T: お茶 を 一杯 ください。 = A cup of tea, please.
+C: おいしい です か。 = Is it good?
+T: はい、 とても おいしい です。 = Yes, it's delicious.
+C: 私 も 飲みたい です。 = I want some too.
+? How much money does Tinta have? | 200 yen | 300 yen | 500 yen
+? What does Tinta buy? | Tea | Coffee | Milk
+
+== latefilm | l034 | The film starts at five | 🎬 | T S
+S: 映画 は 何時 に 始まります か。 = What time does the film start?
+T: 五 時 に 始まります。 = It starts at five.
+S: 今、 何時 です か。 = What time is it now?
+T: 三 時 です。 まだ 時間 が あります。 = It's three. We still have time.
+S? She has work to do. | 私 は 会社 に 行きます。 = I'm going to the office. | 私 は 映画 を 作ります。 | 映画 は 三百 円 です。
+T: 五 時 です。 姉 は まだ 会社 です。 = It's five. My sister's still at the office.
+S: すみません。 今日 は とても 忙しい です。 = Sorry! It's really busy today.
+T: 映画 は もう 始まりました。 = The film has already started.
+? When does the film start? | At five | At three | At two
+? Why does your sister miss the start? | She's busy at work | She lost her key | She's asleep
+
+== stillinbed | l037 | Still in bed | 🛏️ | T M
+M: まだ 寝ています か。 = Are you still sleeping?
+T: はい、 まだ 寝たい です。 = Yes, I want to sleep more.
+M: パン が あります。 = There's bread.
+T: まだ 起きません。 = I'm not getting up yet.
+M: とても おいしい パン です。 = It's very good bread.
+T? The bread wins. | もう 起きます。 = I'm getting up now! | もう 寝ます。 | パン は 高い です。
+T: パン は どこ に あります か。 = Where's the bread?
+M: 少し だけ あります。 = There's only a little left.
+? What does Tinta want at first? | To sleep more | To go to work | To buy bread
+? What gets Tinta out of bed? | Bread | Coffee | A film
+
+== dogpark | l039 | Bread on a chair | 🐕 | T C
+T: 友達 の 犬 と 散歩しています。 = I'm walking my friend's dog.
+C: 公園 に 行きます か。 = Are you going to the park?
+T: はい、 もう 公園 に います。 = Yes, we're already at the park.
+T: いす の 上 に パン が あります。 = There's some bread on a chair.
+C? The cat wants to know more. | だれ の パン です か。 = Whose bread is it? | だれ の 部屋 です か。 | いつ 寝ます か。
+T: 男 の 人 の パン です。 犬 も いす の 上 に います。 = A man's. And now the dog's on the chair too.
+C: パン は まだ あります か。 = Is the bread still there?
+T: いいえ、 もう ありません。 = No. Not any more.
+? Where was the bread? | On a chair in the park | In the bag | On the table at home
+? What do you think happened to it? | The dog ate it | The cat bought it | It was too expensive
+
+== whylate | l043 | Why are you late? | 🚃 | T C
+C: どうして 遅れました か。 = Why are you late?
+T: 電車 が 止まりました から、 遅れました。 = The train stopped, so I'm late.
+C: 映画 は もう 始まりました。 = The film has already started.
+T: すみません。 どの 映画 です か。 = Sorry. Which film is it?
+C: とても 長い 映画 です。 = A very long one.
+T? Tinta sees the good side. | まだ 時間 が あります。 = Then there's still time. | もう 時間 が ありません。 | 電車 は 面白い です。
+C: 私 は もう 家 に 帰ります。 = I'm going home now.
+? Why was Tinta late? | The train stopped | Tinta was asleep | The car broke down
+? What's the film like? | Very long | Very short | Very scary
+
+== dayoff | l049 | What did you do yesterday? | 🍜 | T C
+C: 昨日 は 休み でした か。 = Did you have the day off yesterday?
+T: はい、 九 時 に 起きて、 駅 に 行きました。 = Yes. I got up at nine and went to the station.
+C: 駅 で 何 を しました か。 = What did you do at the station?
+T: 昼ご飯 を 食べました。 とても おいしかった です。 = I had lunch. It was really good.
+C: 映画 も 見ました か。 = Did you see a film too?
+T? No, straight home after that. | いいえ、 家 に 帰りました。 = No, I went home. | はい、 仕事 を しました。 | いいえ、 まだ 寝ています。
+C: 私 は 昨日 も 働きました。 = I worked yesterday too.
+T: 昼ご飯 は どう です か。 一緒 に 食べましょう。 = How about lunch? Let's eat together.
+? When did Tinta get up? | At nine | At five | At two
+? What did the cat do yesterday? | Worked | Slept | Saw a film
+
+== bighouse | l054 | The big house | 🏯 | T C O
+T: 学校 の 近く に 大きい 家 が あります。 = There's a big house near the school.
+C: だれ が 住んでいます か。 = Who lives there?
+T: 分かりません。 とても 静か です。 = I don't know. It's very quiet.
+C: ドア の 前 に だれか います。 = There's somebody in front of the door.
+O: こんにちは。 ここ は 私 の 家 です。 = Hello. This is my house.
+T? Tinta says something nice. | とても きれい です。 = It's very beautiful. | とても 高い パン です。 | 家 は どこ です か。
+O: ありがとうございます。 お茶 を 飲みます か。 = Thank you! Would you like some tea?
+C: はい、 二人 です。 = Yes, there are two of us.
+? Where is the house? | Near the school | Near the station | In the park
+? Who lives there? | The demon | Nobody | A teacher
+
+== driving | l062 | The driving lesson | 🚙 | T F
+T: 運転 を 習っています。 = I'm learning to drive.
+F: 私 が 先生 です。 この 道 を 右 です。 = I'm your teacher. Turn right here.
+T: 左 です か。 = Left?
+F: いいえ、 右 です。 急がないで ください。 = No, right! Please don't rush.
+T? Tinta sees a sign. | この 道 は 通行止め です。 = This road is closed. | この 手 は 痛い です。 | この 学校 は 静か です。
+F: 止まって ください。 = Please stop!
+T: はい、 止まりました。 = Okay, I've stopped.
+F: ありがとうございます。 私 は 電車 で 帰ります。 = Thank you. I'm taking the train home.
+? Who's the teacher? | The fox | Tinta | The cat
+? How does the teacher go home? | By train | In the car | On foot
+
+== scaryfilm | l072 | Not scary at all | 👻 | T C
+C: 今晩、 この 映画 を 見ましょう。 = Let's watch this film tonight.
+T: 怖い 映画 です か。 = Is it a scary film?
+C: いいえ、 怖くない です。 = No, it isn't scary.
+T: 今、 何か 聞こえました か。 = Did you just hear something?
+C? The cat is quite sure. | いいえ、 何 も ありません。 = No, it's nothing. | はい、 おいしかった です。 | はい、 二人 です。
+T: ドア の 前 に だれか います。 = There's somebody at the door.
+C: 私 は もう 寝ます。 = I'm going to bed now.
+T: 怖かった です か。 = Were you scared?
+? What did the cat say about the film? | It isn't scary | It's very long | It's boring
+? Who got scared? | The cat | Tinta's mom | The film

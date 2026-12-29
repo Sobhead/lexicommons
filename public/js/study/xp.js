@@ -32,6 +32,7 @@ export const RECALL_XP = 20; // typed, said or written from memory, not picked f
 export const HINT_XP = 5;
 export const DUE_XP = 5; // on top, for something it was time to bring back
 export const FINISH_XP = 20;
+export const READ_XP = 5; // a line of a story
 export const COMBO_SHOWS = 3; // in a row before it's said
 export const COMBO_MOST = 10; // XP a combo adds to an answer, at most
 export const GOALS = [
@@ -232,8 +233,8 @@ export function giveStar(lang, unit, now = Date.now()) {
   save();
   return { coins: starPays(key) };
 }
-/** How many gold stars a language has: its units' (a letters row all gold is kept as one too, study/letters.js, and isn't counted here). */
-export const stars = (lang) => Object.keys(kept.things).filter((key) => key.startsWith(`star:${lang}:`) && !key.startsWith(`star:${lang}:letters/`)).length;
+/** How many gold stars a language has: its units' (a letters row all gold and a story read are kept as ones too, and aren't counted here). */
+export const stars = (lang) => Object.keys(kept.things).filter((key) => key.startsWith(`star:${lang}:`) && !/:(letters|stories)\//.test(key)).length;
 const kanjiKept = () => Object.entries(kept.things).filter(([key]) => key.startsWith("kanji:"));
 /** How many kanji you've learned at all, and how many are due by a day. */
 export const kanjiLearned = () => kanjiKept().length;
@@ -349,6 +350,11 @@ export function xpRun({ quick = false } = {}) {
   const count = (what, n = 1) => (tally[what] = TALLY[what] === "most" ? Math.max(tally[what] ?? 0, n) : (tally[what] ?? 0) + n);
   return {
     count,
+    /** A story's line read, the first time through (study/stories-ui.js). */
+    read() {
+      answers++;
+      earned += READ_XP * (boostUntil() ? 2 : 1);
+    },
     /** Returns { xp, combo }: what this answer won, and how many are right in a row now. */
     answer(outcome, { recall = false, due = false } = {}) {
       answers++;

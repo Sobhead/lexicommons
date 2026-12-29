@@ -2932,6 +2932,9 @@ migrations/       D1 schema
   Since 1.4, daily quests (`study/quests.js` rules, `quests-now.js` today's, `quests-ui.js` Home's; kept in xp.js as `quests:`, `quest:`, `tally:`) and the speed round
   (`speed-ui.js`, `#settings/speed`, bests as `speed:<score>`). A quest never asks for what isn't open yet (KINDS' `can`); a game that should count calls its run's
   `count(what)`. A speed round pays little XP and records each letter once (one slip not at all), so it can't be farmed. Gold scripts' prizes are letters.js GRAND. `test-quests.mjs`.
+  Since 1.5, stories (`study/stories.js` which are open, `stories-ui.js`, `#settings/stories/<id>`; a read one is kept as `star:ja:stories/<id>`). They're written in
+  `scripts/stories/ja.txt` and made by `scripts/build-stories.mjs` (`public/stories/ja.json`, `study/stories-list.js`), which refuses a word no lesson has taught by then. A line's
+  recording is `public/audio/ja/<clip>.mp3`, named by its voice and words: a line that changes needs a new one. `test-stories.mjs`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
   215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
   (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.

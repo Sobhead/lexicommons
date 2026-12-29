@@ -9,6 +9,7 @@ import { allPacks } from "./packs.js";
 import { pathLessons } from "./path.js";
 import { lessonFinished } from "./plan.js";
 import { unitState } from "./progress.js";
+import { storiesWaiting } from "./stories.js";
 import { QUEST, pickQuests, readQuest } from "./quests.js";
 import { keepQuests, kanjiLearned, payQuests, questDone, questsOf, speedBest, tallyToday } from "./xp.js";
 
@@ -33,6 +34,7 @@ function canNow() {
     alike: alikeReady(met).length > 0,
     lesson: pathLessons().some((lesson) => !lesson.full && !lessonFinished(lesson)),
     lessons: lessonsFinished().size,
+    stories: storiesWaiting(),
     kanji: japanese ? kanjiLearned() : 0,
     best: speedBest(),
   };

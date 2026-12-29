@@ -901,10 +901,11 @@ export function speakEnglish(text) {
 }
 
 /** Plays a plain card: its own sound on this device, else the device's voice reading its text. Returns { stop(), done } or null. */
-export function speakCard({ text, clip, lang }, { rate: speed, onWord } = {}) {
+export function speakCard({ text, clip, src: own, lang }, { rate: speed, onWord } = {}) {
   const language = lang ?? learning();
   const device = deviceVoice(undefined, language);
-  const src = clip ? yourClipUrl(clip) : (kanaClip(text, language) ?? ttsClip(text, language));
+  // own: a recording of its own (a story's line, in its speaker's voice).
+  const src = own ?? (clip ? yourClipUrl(clip) : (kanaClip(text, language) ?? ttsClip(text, language)));
   if (src) return asSentence(playClipOr(src, { rate: speed ?? rate(), said: [text], onWord, lang: language }, device && { voice: device, text, said: [text], lang: language }));
   return asSentence(device ? playDevice(text, { voice: device, rate: speed ?? rate(), said: [text], onWord, lang: language }) : null);
 }

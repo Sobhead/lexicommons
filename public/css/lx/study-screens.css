@@ -526,6 +526,28 @@
   .lx-letter-grand strong { color: var(--ink-1); font-size: var(--size-16); }
   .lx-letter-grand small { color: var(--ink-2); font-size: var(--size-14); }
   .lx-letter-grand-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 38px; }
+  /* Stories (study/stories-ui.js): a talk, line under line. */
+  .lx-story { position: relative; }
+  .lx-story-art { display: grid; place-items: center; width: 30px; height: 30px; font-size: 22px; line-height: 1; }
+  .lx-story-art[data-shut] { font-size: 18px; filter: grayscale(1); }
+  .lx-story-name { flex: none; max-width: 60%; overflow: hidden; color: var(--ink-1); font-size: var(--size-14); text-overflow: ellipsis; white-space: nowrap; }
+  .lx-story-talk { display: grid; gap: var(--space-3); }
+  .lx-story-line { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+  .lx-story-who { display: grid; justify-items: center; gap: 2px; color: var(--ink-2); text-align: center; }
+  .lx-story-who small { font-size: 12px; line-height: 1.15; }
+  .lx-story-bubble { display: grid; justify-items: start; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--edge); border-radius: 4px 18px 18px; background: var(--fill); }
+  .lx-story-line[data-me] .lx-story-bubble { background: var(--fill-active); }
+  .lx-story-line[data-now] .lx-story-bubble { border-color: var(--progress-ink, var(--go)); box-shadow: inset 0 0 0 1px var(--progress-ink, var(--go)); }
+  .lx-story-bubble > [data-part="spoken-line"] { margin: 0; font-size: 20px; }
+  .lx-story-means { margin: 0; color: var(--ink-2); font-size: var(--size-16); }
+  .lx-story-show { min-height: 44px; margin: -6px 0 -8px; padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--size-14); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lx-story-show:active { color: var(--ink-1); }
+  .lx-story-ask { margin: 0; color: var(--ink-1); font-size: var(--size-16); font-weight: 600; }
+  .lx-story-ask small { color: var(--ink-2); font-size: inherit; font-weight: 400; }
+  .lx-story-picks { display: grid; gap: var(--space-2); }
+  .lx-story-picks .lx-letter-read { width: 100%; padding: var(--space-2) var(--space-3); }
+  .lx-story-option { font-size: 20px; line-height: 1.7; }
+  .lx-story > [data-part="word-popover"] { position: absolute; z-index: 5; width: max-content; max-width: min(300px, calc(100% - 24px)); pointer-events: none; }
   .lx-kanji-over { font-size: var(--size-28); }
   .lx-kanji-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 60px)); gap: var(--space-2); }
 }

@@ -10,6 +10,7 @@ import { pathLessons } from "./path.js";
 import { bossSize, lessonFinished, unitTests } from "./plan.js";
 import { BOSS, LIVES, STAR, bossOf, mondayOf } from "./trial.js";
 import { dayKey } from "../know/streak.js";
+import { storiesNow } from "./stories.js";
 import { bossBeaten, hasStar, kanjiDue, kanjiLearned, onXpChange, speedBest, stars, wonOutfits } from "./xp.js";
 import { bossFace } from "./xp-ui.js";
 
@@ -20,7 +21,7 @@ const TO_STUDY = { href: "#study", label: "Study" };
 /** What the doors show, for Study's page to know it's changed. */
 export function trainingKey() {
   const lang = contentLanguage();
-  return [lang, bossBeaten(), wonOutfits().length, stars(lang), lang === "ja" ? [kanjiLearned(), kanjiDue(dayKey()), speedBest()] : null];
+  return [lang, storiesNow().map((story) => (story.read ? 2 : story.open ? 1 : 0)).join(""), bossBeaten(), wonOutfits().length, stars(lang), lang === "ja" ? [kanjiLearned(), kanjiDue(dayKey()), speedBest()] : null];
 }
 
 function door({ href, art, title, sub, wide = false }) {
@@ -34,6 +35,8 @@ export function trainingDoors() {
   const due = kanjiDue(dayKey());
   const learned = kanjiLearned();
   const won = stars(lang);
+  const stories = storiesNow();
+  const unread = stories.filter((story) => story.open && !story.read).length;
   return el(
     "section",
     { class: "lx-train" },
@@ -42,6 +45,7 @@ export function trainingDoors() {
       "div",
       { class: "lx-train-doors" },
       lang === "ja" ? door({ href: "#settings/letters", art: el("span", { class: "lx-train-kanji", lang: "ja" }, "あ"), title: "Letters", sub: "Pictures, gold, real words, lookalikes", wide: true }) : null,
+      stories.length ? door({ href: "#settings/stories", art: "📚", title: "Stories", sub: unread ? `${unread} new to read` : stories.some((story) => story.read) ? "More after a few lessons" : "The first opens soon", wide: true }) : null,
       lang === "ja" ? door({ href: "#settings/speed", art: "⏱️", title: "Speed", sub: speedBest() ? `Your best is ${speedBest()}` : "60 seconds of letters" }) : null,
       door({ href: "#study/session/boss", art: bossFace(boss, 48), title: "Boss fight", sub: bossBeaten() ? "Beaten. New one Monday" : `${boss.name}, ${LIVES} lives` }),
       lang === "ja" ? door({ href: "#settings/kanji", art: el("span", { class: "lx-train-kanji", lang: "ja" }, "字"), title: "Kanji", sub: due ? `${due} to review` : learned ? `${learned} of ${KANJI_COUNT}` : "Trace your first 5" }) : null,
