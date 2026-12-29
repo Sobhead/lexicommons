@@ -141,7 +141,9 @@ function pickNext({ open, now, letters = "off" }) {
   }
   const comeback = comebackNow(now);
   const study = studyOverview(now);
-  const learn = study.lesson ? { text: t("home.learnSomethingNew", { title: study.lesson.title }), href: "#study/session/lesson?from=today" } : null;
+  // The day's new words (study/daily.js): once they're done, nothing new is offered; until then, after the day's practice, the lesson is next.
+  const { words } = study;
+  const learn = study.lesson && !words?.reached ? { text: t("home.learnSomethingNew", { title: study.lesson.title }), href: "#study/session/lesson?from=today" } : null;
   // The same one thing as Study: with nothing taught yet, a first lesson; after that, practice.
   if (study.firstTime && study.lesson) {
     // What the device has offered because the language's lessons didn't come (offline, a failed download, or past lessonsComing's wait): said plainly.
@@ -171,6 +173,17 @@ function pickNext({ open, now, letters = "off" }) {
       meta: t("home.whatYouKnowMixedAbout", { minutes: study.practice.minutes }),
       action: { label: t("home.start"), icon: "play", href: "#study/session/practice?from=today" },
       secondary: learn,
+    };
+  }
+  if (study.practice && study.lesson && words?.goal && !words.reached) {
+    return {
+      variant: "session",
+      lessonId: study.lesson.id,
+      kicker: t("home.newWordsToday", { done: words.done, goal: words.goal }),
+      title: study.lesson.title,
+      meta: t("home.aboutMin", { minutes: study.lesson.minutes }),
+      action: { label: t("home.start"), icon: "play", href: "#study/session/lesson?from=today" },
+      secondary: { text: t("home.practiceAgain"), href: "#study/session/practice?from=today" },
     };
   }
   // (What you're reading is never the next step: its own card is right below, in More to do.)

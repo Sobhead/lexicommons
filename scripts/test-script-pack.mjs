@@ -155,7 +155,17 @@ await test("missed letters come back in the session and the next one, before any
   say([..."えお"], "right");
   const later = deck.deckSession("kana-ja").steps;
   assert(later.some((s) => s.card?.text === "え") && later.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text).join("") === "かきく", `five learned, two only once: ${later.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
-  return "five missed, five asked again, none new";
+  // The letters chosen for a day: five have been asked today, so at 5 none is new and the round goes over the ones known; at 7, two more.
+  const { setStudySetting } = await from("public/js/study/settings.js");
+  const fresh = () => deck.deckSession("kana-ja").steps.filter((s) => s.game === "card" && s.meaning === "new").length;
+  say([..."えお"], "right");
+  setStudySetting("daily.letters", 5);
+  assert(fresh() === 0 && deck.deckSession("kana-ja").steps.length >= 5, `the day's five done: ${fresh()} new, ${deck.deckSession("kana-ja").steps.length} steps`);
+  setStudySetting("daily.letters", 7);
+  assert(fresh() === 2, `two left of seven: ${fresh()}`);
+  setStudySetting("daily.letters", 0);
+  assert(fresh() >= 3, `no limit: ${fresh()}`);
+  return "five missed, five asked again, none new; a day's number held";
 });
 
 await test("the catalog says a pack teaches a script (catalogueEntry, packRefs), so Home can hold its link before the pack is here", async () => {

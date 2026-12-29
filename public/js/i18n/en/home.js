@@ -12,6 +12,7 @@ export default {
   "home.pickUpWhereYouLeft": ["Pick up where you left off.", "Home (know/today.js, pickNext): words on the screen."],
   "home.backToIt": ["Back to it", "Home (know/today.js, pickNext): a button's or a link's words."],
   "home.learnSomethingNew": ["Learn something new: {title}", "Home (know/today.js, pickNext): a link's or a line's words. {title}: study.lesson.title."],
+  "home.newWordsToday": ["{done} of {goal} new words today", "Home (know/today.js, pickNext): the small line above the next lesson's title, for someone who chose how many new words to learn a day. {done}: how many so far. {goal}: how many they chose."],
   "home.lettersFirst": ["First, the letters: {name}", "Home (know/today.js, pickNext): a link under a new learner's first lesson, to a pack that teaches how the language is written (Japanese's kana), before or instead of lesson 1 as they choose. {name}: the pack's name, as “Hiragana and katakana”."],
   "home.yourFirstLesson": ["Your first lesson", "Home (know/today.js, pickNext): the small line above a card's title."],
   "home.lessonsNotDownloaded": ["{language}'s lessons haven't downloaded yet. Start with this short one.", "Home (know/today.js, pickNext): under a new learner's first lesson when it's the app's own short starter because the language's own lessons didn't arrive in time. {language}: its name."],

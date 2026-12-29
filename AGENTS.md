@@ -2916,6 +2916,8 @@ migrations/       D1 schema
   hands-free (`study/handsfree-ui.js`; English recordings in `public/audio/en/`, named by the words: change a Japanese pack's English and it needs
   its recording again), and the themed packs `path-ja-*` (after `path-ja` on the path, listed on `#settings/wordpacks`; a lesson uses only the words
   of the lessons before it). An answer from memory pays double a tap, one that was due a little more (xp.js xpFor). `test-training.mjs`.
+  Since 1.2.2, New per day (`study/daily.js`, `study/daily-ui.js`; settings `daily.letters`, `daily.kanji`, `daily.words`, 0 no limit): how many new ones a day
+  brings by themselves, counted once asked. A lesson stays whole, so words can go a little over. `test-script-pack.mjs`, `test-training.mjs`.
 - **The streak never pressures** (chosen 1 Nov 2026): no warning, countdown,
   loss count, purchase or sad character, anywhere. A day counts with one finished thing (study/done.js), starts at 4 am,
   and is held by an earned rest day, mending (two things the next day) or a pause; a break is day 1 again. Its rules

@@ -11,7 +11,8 @@ import { finishedSession } from "./done.js";
 import { KNOWN_BOX, REVIEWS, SET, SIDE, isDue, nextBox, strokeFits } from "./kanji.js";
 import { typedWord } from "./typed.js";
 import { speakWord, stopSpeaking } from "./voice.js";
-import { kanjiAt, onXpChange, setKanji, xpRun } from "./xp.js";
+import { kanjiToday } from "./daily.js";
+import { kanjiAt, kanjiFirstDays, onXpChange, setKanji, xpRun } from "./xp.js";
 import { xpSummary } from "./xp-ui.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -195,11 +196,14 @@ export function kanjiPage(page) {
     const due = all.filter((one) => isDue(at.get(one.k), today));
     const fresh = all.filter((one) => !at.get(one.k));
     const learned = all.length - fresh.length;
+    const daily = kanjiToday(kanjiFirstDays());
+    const few = Math.min(SET, fresh.length, daily.reached ? SET : daily.left);
     body.replaceChildren(
       ...[
         el("p", { class: "lx-kanji-count" }, el("strong", {}, String(learned)), ` of ${all.length} learned`),
         due.length ? go(`Review ${Math.min(REVIEWS, due.length)}`, () => session("review", due.slice(0, REVIEWS))) : null,
-        fresh.length ? go(`Learn ${Math.min(SET, fresh.length)} new`, () => session("learn", fresh.slice(0, SET)), due.length ? "gray" : "go") : null,
+        fresh.length ? go(daily.reached ? `Learn ${few} more anyway` : `Learn ${few} new`, () => session("learn", fresh.slice(0, few)), due.length || daily.reached ? "gray" : "go") : null,
+        daily.goal ? el("p", { class: "lx-muted lx-kanji-note" }, daily.reached ? `That's your ${daily.goal} new kanji for today ✓` : `${daily.done} of ${daily.goal} new today`) : null,
         due.length && fresh.length ? el("p", { class: "lx-muted lx-kanji-note" }, "Best to finish the reviews before new ones.") : null,
         !due.length && learned ? el("p", { class: "lx-muted lx-kanji-note" }, "Nothing to review right now. Each one comes back just before you'd forget it.") : null,
         el(

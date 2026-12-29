@@ -45,6 +45,7 @@ import { SKILLS, dueAtOf, recallAt } from "./scheduler.js";
 import { indexed, stateOf, wordEntries, wordEntry, wordIndexVersion } from "../know/word-index.js";
 import { DAY_STARTS, dayKey, dayNumber } from "../know/streak.js";
 import { LENGTHS, WAYS, getStudySettings } from "./settings.js";
+import { wordsToday } from "./daily.js";
 import { BOSS, QUESTIONS, STAR, mostMissed } from "./trial.js";
 import { rankOf } from "./frequency.js";
 import { learningFromName, learningName } from "./learning.js";
@@ -1846,6 +1847,7 @@ export function studyOverview(now = Date.now()) {
   const firstTime = !questions;
   const asked = lesson ? lesson.things.filter((thing) => !thing.formOnly && ctx.st(thing.unit).isNew).length : 0;
   const since = practicesSinceLesson();
+  const words = wordsToday(now);
   return {
     nothing: false,
     practicedToday: practicedToday(now),
@@ -1853,7 +1855,9 @@ export function studyOverview(now = Date.now()) {
     practice: questions ? { questions, minutes: Math.max(1, Math.round((questions * SECONDS_A_QUESTION) / 60)) } : null,
     lesson: lesson ? { id: lesson.id, title: lesson.title, n: lesson.n ?? null, full: Boolean(lesson.full), name: lesson.full ? lesson.title : `Lesson ${(lesson.inUnit ?? lesson.n).toLocaleString()}: ${lesson.title}`, place: lesson.full ? "Whole unit" : lesson.chosen && lesson.inUnit ? `${lesson.unit.title} · Lesson ${lesson.inUnit.toLocaleString()}` : lesson.inUnit ? `Unit ${lesson.unitN.toLocaleString()} · Lesson ${lesson.inUnit.toLocaleString()}` : `Lesson ${lesson.n.toLocaleString()}`, newThings: asked, minutes: lesson.full ? 7 : lesson.kind === "idea" ? 3 : 4, worked: Boolean(lesson.worked), ...(lesson.packName ? { wordsFrom: lesson.packName } : {}), kind: lesson.kind, teaches: lesson.teaches } : null,
     // Every few practices, and not on every one after that: said and let go.
-    suggest: !firstTime && since > 0 && since % settings.practice.suggestEvery === 0,
+    // (Not once the day's new words are done: daily.js.)
+    words,
+    suggest: !firstTime && !words.reached && since > 0 && since % settings.practice.suggestEvery === 0,
     atEnd: !lesson,
     // The written lessons are behind you: what's next is words worked out from the list, or nothing. It's the moment to say what comes next.
     // The written lessons are behind you once the next lesson is a worked-out one with no written lesson after it (a pack you chose sits among them).
@@ -1908,7 +1912,7 @@ function plannedSession(mode, arg, now) {
     if (!allowed.length) return { title: "Quick session", steps: [], empty: "Your quick session has nothing it's allowed to use. Turn on at least one way to study in its settings.", pose: "off" };
     const target = LENGTHS[settings.quick.length]?.steps ?? 8;
     const room = Math.max(1, target - (allowed.includes("match") ? 1 : 0));
-    let newCount = settings.quick.newPerSession;
+    let newCount = Math.min(settings.quick.newPerSession, wordsToday(now).left);
     const right = recentRight();
     if (right !== null && right < RIGHT_TARGET) newCount = Math.floor(newCount / 2);
     // Coming back, only today's share of the pile counts here, so new words aren't held off for days.

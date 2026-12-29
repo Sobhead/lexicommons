@@ -42,6 +42,8 @@ const DEFAULTS = {
   version: 2,
   // Practice: about how long, and after how many it suggests the next lesson.
   practice: { minutes: 5, suggestEvery: 3 },
+  // New ones a day (study/daily.js; this copy's own): 0 is no limit.
+  daily: { letters: 0, kanji: 0, words: 0 },
   // What does it say?: its word-for-word line with the answer, after a miss and on a right answer (right.literal), as every game shows it; never
   // offered as a hint unless you turn the hint on (its tiles include the word-for-word line's words).
   translate: { hint: false, literal: true },
@@ -234,7 +236,7 @@ const CHOICES = {
   "say.prompt": ["dutch", "english"],
   "listening.speed": ["normal", "slower"],
 };
-const RANGES = { "practice.minutes": [1, 180], "practice.suggestEvery": [1, 100], "quick.newPerSession": [0, 50], "match.pairs": [2, 12], "memory.target": [0.5, 0.99] };
+const RANGES = { "practice.minutes": [1, 180], "practice.suggestEvery": [1, 100], "quick.newPerSession": [0, 50], "daily.letters": [0, 50], "daily.kanji": [0, 50], "daily.words": [0, 50], "match.pairs": [2, 12], "memory.target": [0.5, 0.99] };
 /** Whether a setting goes to your other devices, and a value is one it may be there. */
 function synced(path, value) {
   if (typeof path !== "string" || path.length > 120 || HERE_ONLY.test(path)) return false;

@@ -16,6 +16,7 @@ import { t } from "../lx/i18n.js";
 import { mayShare } from "./sharing.js";
 import { deckLine, deckOverview, decksHere, scriptFirst } from "../study/deck.js";
 import { quickPlay } from "../study/quick-play.js";
+import { dailyLine, dailyRow } from "../study/daily-ui.js";
 import { trainingDoors, trainingKey } from "../study/training-ui.js";
 import { focusNames } from "../study/concepts-sheet.js";
 import { focusNow, onFocusChange } from "../study/concept-focus.js";
@@ -29,7 +30,7 @@ import { onVoicesChange } from "../study/voice.js";
 import { onPlaceChange, placeOn, placementOn, setPlace } from "../study/path-place.js";
 import { courseHere } from "../study/placement.js";
 import { onFrequency } from "../study/frequency.js";
-import { WAYS, getStudySettings, setStudySetting } from "../study/settings.js";
+import { WAYS, getStudySettings, onStudySettingsChange, setStudySetting } from "../study/settings.js";
 import { icon } from "../lx/icons.js";
 import { renderPractice } from "../practice/home.js";
 import { onPacksChange } from "../study/packs.js";
@@ -121,7 +122,7 @@ function studyHome(page) {
   const decks = decksHere()
     .map((pack) => ({ pack, line: pack.id === letters && !deckOverview(pack).again ? `If ${learningName()}'s letters are new to you, start here` : deckLine(deckOverview(pack)) }))
     .sort((a, b) => (b.pack.id === letters) - (a.pack.id === letters));
-  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey()]);
+  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey(), dailyLine()]);
   // The games follow what can play here themselves (quick-play.js); coming back, they look again.
   if (kept?.key === key && kept.games.parentNode === page) {
     kept.games.lxRefresh?.();
@@ -147,7 +148,7 @@ function studyHome(page) {
   const lesson = coming
     ? heldDoor()
     : study.lesson && (!study.practice || !study.writtenEnd)
-      ? studyDoor({ door: "lesson", art: "learn", title: study.practice ? "A new lesson" : "Your first lesson", sub: instead ? [study.lesson.title, el("span", { class: "lx-door-note" }, navigator.onLine === false ? `${learningName()}'s lessons need a connection the first time.` : `${learningName()}'s lessons haven't downloaded yet.`)] : study.lesson.title, href: "#study/session/lesson" })
+      ? studyDoor({ door: "lesson", art: "learn", title: study.practice ? "A new lesson" : "Your first lesson", sub: instead ? [study.lesson.title, el("span", { class: "lx-door-note" }, navigator.onLine === false ? `${learningName()}'s lessons need a connection the first time.` : `${learningName()}'s lessons haven't downloaded yet.`)] : study.words.goal ? [study.lesson.title, el("span", { class: "lx-door-note" }, study.words.reached ? `${study.words.goal} new words today\u00a0✓` : `${study.words.done} of ${study.words.goal} new words today`)] : study.lesson.title, href: "#study/session/lesson" })
       : null;
   const quietRow = (name, options) => ui.listRow({ ...options, art: symbol(name, { size: 24 }) });
   // Study a topic's covers, loaded now, so its sheet draws them in its first frame.
@@ -160,6 +161,7 @@ function studyHome(page) {
     // Its rows only when it has some: an empty list would hold a gap above the games.
     ...(() => {
       const rows = [
+        coming ? null : dailyRow({ icon: "sliders" }),
         // Find your level (study/placement.js), for someone who may know some already: until about PLACEMENT_ROW lessons are done or it's been taken.
         offerPlacement(coming) ? ui.listRow({ icon: "target", title: `Know some ${learningName()} already?`, sub: "Find your level: about 20 questions", href: "#study/session/placement/again" }) : null,
         study.writtenEnd ? ui.listRow({ icon: "compass", title: "Learn something new", sub: `You've done every ${learningName()} lesson here`, href: MORE_LESSONS }) : null,
@@ -384,7 +386,7 @@ export function renderStudy(page, rest, params = {}) {
   };
   // The packs and the word list arrive after a first draw, and today's one thing follows them.
   // The lessons' wait given up (offline, a failed download, its 15 s) changes no pack, so it's heard here.
-  const stops = [onPacksChange(redraw), onPlaceChange(redraw), onFrequency(redraw), onFocusChange(redraw), onDoneChange(() => changes++), typeof packs.onLessonsComing === "function" ? packs.onLessonsComing(redraw) : null];
+  const stops = [onPacksChange(redraw), onPlaceChange(redraw), onFrequency(redraw), onFocusChange(redraw), onStudySettingsChange(() => redraw()), onDoneChange(() => changes++), typeof packs.onLessonsComing === "function" ? packs.onLessonsComing(redraw) : null];
   const stop = () => stops.forEach((off) => off?.());
   // Coming back to Study (the shell keeps it): drawn again in place, from what's on this device, so nothing waits.
   return { title, dispose: stop, refresh: draw, stale: () => drawnFromNow() !== drawnFrom };

@@ -6,7 +6,7 @@
 //   table:<day>:<device>  the blackjack table that day on one device (study/table.js): { at, day, hands, bet, pay }, coins staked and paid back
 //   boss:<monday>  the week's boss beaten: { at, day, what } (what: the outfit it left, or "" once you have them all; study/trial.js)
 //   star:<language>:<unit>  a unit's gold star: { at, day }
-//   kanji:<it>  where a kanji stands: { at, day, box, due } (study/kanji.js)
+//   kanji:<it>  where a kanji stands: { at, day, since, box, due } (since: the day it was first learned; study/kanji.js)
 //   goal        the daily goal you chose: { at, xp }
 //   wear        what Tinta wears: { at, what } ("" for nothing)
 // Coins are worked out from these, never kept: one for every XP ever won, less what was bought, with what the table and bets paid.
@@ -230,12 +230,14 @@ export function bankXp(xp) {
   add("xp", { xp: Math.round(xp) });
   save();
 }
+/** The day each kanji was first learned. */
+export const kanjiFirstDays = () => kanjiKept().map(([, one]) => one.since).filter(Boolean);
 /** Where a kanji stands: { box, due }, or null when it's new. */
 export const kanjiAt = (k) => kept.things[`kanji:${k}`] ?? null;
 export function setKanji(k, { box, due }, now = Date.now()) {
   const key = `kanji:${k}`;
   if (!THING.test(key)) return;
-  kept.things[key] = { at: Math.max(now, (kept.things[key]?.at ?? 0) + 1), day: dayKey(now), box, due };
+  kept.things[key] = { at: Math.max(now, (kept.things[key]?.at ?? 0) + 1), day: dayKey(now), since: kept.things[key] ? (kept.things[key].since ?? kept.things[key].day) : dayKey(now), box, due };
   save();
 }
 
@@ -322,7 +324,7 @@ export function checkXpRecord(record, key) {
   if (kind === "buy") return PRICES.get(v.what) === v.cost && (v.what === BET.what ? only(v, "cost,day,goal,what") && GOALS.some((goal) => goal.xp === v.goal) : only(v, "cost,day,what"));
   if (kind === "boss") return only(v, "day,what") && mondayOf(key.slice(5)) === key.slice(5) && mondayOf(v.day) === key.slice(5) && (v.what === "" || BOSSES.some((boss) => boss.id === v.what));
   if (kind === "star") return only(v, "day");
-  if (kind === "kanji") return only(v, "box,day,due") && Number.isInteger(v.box) && v.box >= 0 && v.box < BOXES.length && isDayKey(v.due);
+  if (kind === "kanji") return (only(v, "box,day,due") || (only(v, "box,day,due,since") && isDayKey(v.since))) && Number.isInteger(v.box) && v.box >= 0 && v.box < BOXES.length && isDayKey(v.due);
   if (kind === "table") return only(v, "bet,day,hands,pay") && key.startsWith(`table:${v.day}:`) && [v.hands, v.bet, v.pay].every((n) => n === 0 || whole(n, 1_000_000));
   if (!only(v, "day,what,win")) return false;
   if (v.win === "coins") return whole(v.what, 600);

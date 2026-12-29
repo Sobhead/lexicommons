@@ -74,6 +74,10 @@ assert.ok(!K.strokeFits(shaky.map(([x, y]) => [x, y + 40]), line));
 assert.ok(!K.strokeFits([[50, 31], [53, 31]], line));
 assert.ok(!K.strokeFits([[50, 31]], line));
 
+// The kanji chosen for a day: counted by the day each was first learned, a review the next day not counting again.
+X.setKanji("水", K.nextBox(X.kanjiAt("水"), true, "2026-12-31"), now + DAY);
+assert.deepEqual(X.kanjiFirstDays(), ["2026-12-30"]);
+
 // Every record goes to another device and is taken there; a made-up one isn't.
 for (const [key, record] of Object.entries(X.xpSync.records())) assert.ok(X.checkXpRecord(record, key), key);
 for (const [key, value] of [["boss:2026-12-29", { day: "2026-12-29", what: "" }], ["boss:2026-12-28", { day: "2026-12-30", what: "crown" }], ["star:ja:Coffee keys", { day: "2026-12-30" }], ["kanji:水", { day: "2026-12-30", box: 9, due: "2026-12-31" }], ["kanji:mizu", { day: "2026-12-30", box: 1, due: "2026-12-31" }]]) assert.ok(!X.checkXpRecord({ at: now, value }, key), key);

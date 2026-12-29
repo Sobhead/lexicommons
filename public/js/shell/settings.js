@@ -40,6 +40,7 @@ import { bankExport, clearBanks } from "../read/bank.js";
 import { streakExport, streakNow } from "../study/done.js";
 import { streakSettings } from "./settings-streak.js";
 import { shopPage } from "../study/shop-ui.js";
+import { dailyRow } from "../study/daily-ui.js";
 import { tablePage } from "../study/table-ui.js";
 import { testsPage, wordPacksPage } from "../study/training-ui.js";
 import { handsfreePage } from "../study/handsfree-ui.js";
@@ -775,6 +776,7 @@ function studyMenu(page) {
     // The 6 Nov audit: Quick session's row went with its entry (More ways), Streak's page opens from Home's streak; resetting is this page's.
     ui.group(null, [
       ui.listRow({ title: "Practice", value: `${s.practice.minutes} min`, href: "#settings/study/practice" }),
+      dailyRow(),
       ui.listRow({ title: "Remembering", value: describeMemory(s), href: "#settings/study/memory" }),
       ui.listRow({ title: "Games", value: `${Object.keys(WAYS).filter((way) => s.quick.include[way]).length} of ${Object.keys(WAYS).length}`, href: "#settings/study/games" }),
     ]),

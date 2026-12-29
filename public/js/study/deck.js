@@ -13,6 +13,7 @@ import { hasClip } from "./clips.js";
 import { learning } from "./learning.js";
 import { studiedUnits, unitEvidence, unitState } from "./progress.js";
 import { LENGTHS, getStudySettings } from "./settings.js";
+import { lettersToday } from "./daily.js";
 import { WORDS } from "./content.js";
 import { spelledAlike } from "../lang/index.js";
 import { leansTo } from "../lang/common-words.js";
@@ -276,7 +277,9 @@ export function deckSession(id, now = Date.now()) {
   // New ones in the room what's due leaves, none while twice a session's worth is due, and a script's none while
   // any is still missed, then only in the place of letters learned. Each met first, asked near the end.
   const most = settings.quick.newPerSession + 2;
-  const newCount = due.length >= 2 * room ? 0 : Math.max(0, Math.min(most, Math.ceil((room - asked.length) / 2), script ? (missed.length ? 0 : most - unsure.length) : most));
+  // A script's letters also stop at the number chosen for a day (daily.js).
+  const today = script ? lettersToday([deck.id], now) : null;
+  const newCount = due.length >= 2 * room ? 0 : Math.max(0, Math.min(most, Math.ceil((room - asked.length) / 2), script ? (missed.length ? 0 : Math.min(most - unsure.length, today.left)) : most));
   const coming = fresh.slice(0, newCount);
   steps.push(...coming.map((entry) => (entry.card.cloze ? null : step(entry, "card", "read", { first: entry.state.met === 0, meaning: "new" }))).filter(Boolean));
   const round = matchStep([...coming, ...back], deck);
@@ -286,6 +289,13 @@ export function deckSession(id, now = Date.now()) {
     const { game, skill } = gameFor(entry, entry.state, allowed);
     // Seen just now, it's asked by the gentlest game it has: a card it was shown on is a self-grade only if nothing else fits.
     steps.push(step(entry, game === "card" && entry.games.includes("choose") && allowed.includes("choose") ? "choose" : game, skill, { meaning: "new" }));
+  }
+  // The day's letters are done and none is waiting: more on the ones you know, the likeliest forgotten first.
+  if (!steps.length && today?.reached) {
+    const known = entries.filter((entry) => !entry.state.isNew).sort((a, b) => lowest(a.state) - lowest(b.state)).slice(0, room);
+    const again = matchStep(known, deck);
+    if (again && allowed.includes("match")) steps.push(again);
+    steps.push(...mixed(known).map((entry) => step(entry, ...Object.values(gameFor(entry, entry.state, allowed)), { meaning: "review" })));
   }
   if (!steps.length) return { title: deck.name, steps: [], empty: "Nothing to go over in this deck right now.", pose: "lounge" };
   // One missed comes back before the end (session.js).
