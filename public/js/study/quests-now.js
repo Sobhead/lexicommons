@@ -5,6 +5,7 @@ import { addDays, dayKey } from "../know/streak.js";
 import { lessonsFinished } from "./done.js";
 import { learning } from "./learning.js";
 import { alikeReady, letterUnit } from "./letters.js";
+import { mistakeCount } from "./mistakes-now.js";
 import { allPacks } from "./packs.js";
 import { pathLessons } from "./path.js";
 import { lessonFinished } from "./plan.js";
@@ -35,6 +36,7 @@ function canNow() {
     lesson: pathLessons().some((lesson) => !lesson.full && !lessonFinished(lesson)),
     lessons: lessonsFinished().size,
     stories: storiesWaiting(),
+    mistakes: mistakeCount().ready,
     kanji: japanese ? kanjiLearned() : 0,
     best: speedBest(),
   };

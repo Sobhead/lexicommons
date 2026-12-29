@@ -2935,6 +2935,8 @@ migrations/       D1 schema
   Since 1.5, stories (`study/stories.js` which are open, `stories-ui.js`, `#settings/stories/<id>`; a read one is kept as `star:ja:stories/<id>`). They're written in
   `scripts/stories/ja.txt` and made by `scripts/build-stories.mjs` (`public/stories/ja.json`, `study/stories-list.js`), which refuses a word no lesson has taught by then. A line's
   recording is `public/audio/ja/<clip>.mp3`, named by its voice and words: a line that changes needs a new one. `test-stories.mjs`.
+  Since 1.6, the mistake book (`study/mistakes.js` rules, `mistakes-now.js`, `mistakes-ui.js`, `#settings/mistakes`, session mode "mistakes"): worked out from the answers, never
+  stored; right on two different days takes one out. Only what it paid is kept (`fixed:<day>`). A game that records a miss should keep what was answered (`said`). `test-mistakes.mjs`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
   215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
   (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.

@@ -46,10 +46,12 @@ import { indexed, stateOf, wordEntries, wordEntry, wordIndexVersion } from "../k
 import { DAY_STARTS, dayKey, dayNumber } from "../know/streak.js";
 import { LENGTHS, WAYS, getStudySettings } from "./settings.js";
 import { wordsToday } from "./daily.js";
+import { toFix } from "./mistakes.js";
+import { mistakesNow } from "./mistakes-now.js";
 import { BOSS, QUESTIONS, STAR, mostMissed } from "./trial.js";
 import { rankOf } from "./frequency.js";
 import { learningFromName, learningName } from "./learning.js";
-import { canMatchCard, deckInstead, deckSession, plainOfDay, plainShare, plainSteps } from "./deck.js";
+import { canMatchCard, deckInstead, deckSession, decksHere, plainOfDay, plainShare, plainSteps, seededShuffle } from "./deck.js";
 
 // How a game is answered, as Study groups the games: tapping (picking, ordering, pairing), typing, speaking. Each GAMES entry has one, and
 // Study cards (not a GAMES entry) is tapping.
@@ -1406,6 +1408,45 @@ function trialSteps(words, ctx, settings, now, ways, items = null) {
   }).filter(Boolean);
 }
 
+// ---------- the mistake book (study/mistakes.js) ----------
+
+// What you got wrong, asked again: a word or phrase picked first, then from memory for its second tick; a letter as its deck asks it; a sentence
+// by the game you missed it in, where that can be asked here.
+const SENTENCE_WAYS = ["translate", "choose", "arrange", "listen", "place"];
+function mistakeSteps(ctx, settings, now) {
+  const allowed = Object.keys(WAYS).filter((way) => settings.quick.include[way]);
+  const picked = toFix(mistakesNow().open, dayKey(now));
+  const pool = practicePool(ctx);
+  const items = picked.map((one) => ctx.byId.get(one.key.slice(2))?.item).filter(Boolean);
+  const wordOf = (one, i) => {
+    const entry = pool.find((other) => other.thing.unit === one.key);
+    if (!entry) return null;
+    const ways = one.ticks.length ? ["type-word", "word", "see"] : i % 2 ? ["word", "see", "type-word"] : ["see", "word", "type-word"];
+    for (const way of [...ways.filter((way) => allowed.includes(way)), "word"]) {
+      const step = wordGameStep(way, entry, pool);
+      if (step) return step;
+    }
+    return null;
+  };
+  const sentenceOf = (one) => {
+    const info = ctx.byId.get(one.key.slice(2));
+    if (!info) return null;
+    const can = (kind) => canPlay([kind], info.item, settings) && sentenceCanPlay(kind, info.item);
+    const missedIn = { "listen-meaning": "listen", "listen-order": "listen" }[one.activity] ?? one.activity;
+    const kind = [missedIn, ...SENTENCE_WAYS.filter((way) => allowed.includes(way)), "translate"].find((way) => SENTENCE_WAYS.includes(way) && can(way));
+    if (!kind) return null;
+    if (kind === "translate") return { ...translateStep(info.item, items, pool), meaning: "review" };
+    return { kind, ...(kind === "arrange" ? { mode: "dutch" } : kind === "listen" ? { mode: one.activity === "listen-order" ? "order" : "meaning" } : {}), skill: kind === "listen" ? "hear" : "read", item: info.item, meaning: "review" };
+  };
+  const cardOf = (one) => {
+    const at = one.key.indexOf("/");
+    const pack = decksHere().find((other) => other.id === one.key.slice(2, at));
+    return pack ? (plainSteps([{ pack, card: one.shown.card, unit: one.key, state: unitState(one.key, { lang: contentLanguage(), now }) }], [], { allowed, now }).asked[0] ?? null) : null;
+  };
+  const steps = picked.map((one, i) => (one.key.startsWith("s:") ? sentenceOf(one) : one.key.startsWith("k:") ? cardOf(one) : wordOf(one, i))).filter(Boolean);
+  return seededShuffle(steps, `mistakes:${now}`);
+}
+
 /** The games about one word or phrase by itself, in the turn Practice takes them: Tap the picture, Pick the word, Type the word, Say the word, Repeat the word. */
 const WORD_GAMES = ["see", "word", "type-word", "say-word", "repeat-word"];
 
@@ -2146,6 +2187,10 @@ function plannedSession(mode, arg, now) {
     const words = bossWords(ctx, now);
     const steps = words.length < BOSS.least ? [] : trialSteps(words, ctx, settings, now, ["type-word", "sentence", "word"]);
     return steps.length ? { title: "Boss fight", steps, trial: { boss: true } } : { title: "Boss fight", steps: [], empty: `No boss yet. It's made of your own mistakes, so learn ${BOSS.least} words first.`, pose: "lounge" };
+  }
+  if (mode === "mistakes") {
+    const steps = mistakeSteps(ctx, settings, now);
+    return steps.length ? { title: "Mistake book", steps, retries: true } : { title: "Mistake book", steps: [], empty: "Nothing to fix right now. What you get wrong lands here, and each one can win one tick a day.", pose: "lounge" };
   }
   if (mode === "test" && arg) {
     const unit = testUnits(ctx).find((one) => one.id === arg);

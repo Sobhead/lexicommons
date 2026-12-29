@@ -137,7 +137,9 @@ export function conceptTag(text, meaning, { lang } = {}) {
   return el("span", { part: "concept-tag", meaning, lang }, meaning ? icon(MEANING_ICON[meaning]) : null, el("span", {}, shown));
 }
 
-export function button(text, { variant = "gray", size, block, icon: iconName, onclick, pressed, type = "button" } = {}) {
+/** href: a page of the app's ("#…") the button goes to. */
+export function button(text, { variant = "gray", size, block, icon: iconName, onclick, pressed, type = "button", href } = {}) {
+  if (href) onclick ??= () => (location.hash = href);
   return el(
     "button",
     { part: "button", variant, "data-size": size, "data-block": block, type, onclick, "aria-pressed": pressed },

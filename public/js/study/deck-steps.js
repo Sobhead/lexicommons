@@ -56,9 +56,10 @@ export function deckStep(step, s) {
   const script = teachesScript(allPacks().find((pack) => pack.id === step.pack));
   const fromLang = learningFrom();
   const say = speakerOf(step, lang);
-  const keep = (activity, outcome, help = "none") => {
+  // said: what you answered, kept with a miss (the mistake book shows it).
+  const keep = (activity, outcome, help = "none", said = null) => {
     const { test, skill } = TESTS[activity];
-    record(cardRows(step.card, { concept: step.unit, outcome, activity, test, skill, help: outcome === "right" ? help : "none", item: step.unit.slice(2) }));
+    record(cardRows(step.card, { concept: step.unit, outcome, activity, test, skill, help: outcome === "right" ? help : "none", item: step.unit.slice(2), ...(said && outcome === "wrong" ? { said: said.slice(0, 300) } : {}) }));
     s.touched.add(step.unit);
   };
   // The answer's two sides, under the feedback, and the sound it has.
@@ -151,9 +152,9 @@ export function deckStep(step, s) {
     if (meeting) reveal();
   }
 
-  function answered(activity, right) {
+  function answered(activity, right, said = null) {
     if (s.current().answered) return;
-    keep(activity, right ? "right" : "wrong");
+    keep(activity, right ? "right" : "wrong", "none", said);
     finish(right);
   }
 
@@ -161,7 +162,7 @@ export function deckStep(step, s) {
     const { card } = step;
     const wrong = script ? scriptChoices(card, cardsHere(), "means", CHOICES - 1, card.id) : wrongChoices(card.means, pool((c) => c.means), CHOICES - 1, card.id);
     const options = seededShuffle([card.means, ...wrong], `${card.id}:choose`);
-    const game = ui.choiceList(options, options.indexOf(card.means), { onAnswer: ({ correct }) => answered("choose", correct), lang: fromLang });
+    const game = ui.choiceList(options, options.indexOf(card.means), { onAnswer: ({ correct, picked }) => answered("choose", correct, options[picked]), lang: fromLang });
     game.classList.add("lx-game");
     s.current().pick = (n) => game.lxPick(n);
     s.show(s.prompt(script ? "How is it said?" : "What does it mean?", null), el("div", { class: "lx-stimulus", "data-letter": script ? "" : undefined }, frontLine(card, lang)), el("div", { class: "lx-stack lx-reach" }, game));
@@ -172,7 +173,7 @@ export function deckStep(step, s) {
     const { card } = step;
     const label = `Type it in ${learningName()}`;
     const forgiving = s.settings.type.accents !== "strict";
-    const field = ui.writeSentence(label, { checkButton: false, onCheck: (text) => answered("type", typedMatches(text, card.text, lang, forgiving) || (Boolean(card.reading) && typedMatches(text, card.reading, lang, forgiving))) });
+    const field = ui.writeSentence(label, { checkButton: false, onCheck: (text) => answered("type", typedMatches(text, card.text, lang, forgiving) || (Boolean(card.reading) && typedMatches(text, card.reading, lang, forgiving)), text) });
     field.classList.add("lx-game");
     s.current().check = () => field.lxCheck();
     s.show(s.prompt(label, card.means), el("div", { class: "lx-stack lx-reach" }, field));
@@ -184,7 +185,7 @@ export function deckStep(step, s) {
   function soundGame() {
     const { card } = step;
     const label = "Type how it's said";
-    const field = ui.writeSentence(label, { checkButton: false, lang: fromLang, onCheck: (text) => answered("type-sound", soundTyped(card, text)) });
+    const field = ui.writeSentence(label, { checkButton: false, lang: fromLang, onCheck: (text) => answered("type-sound", soundTyped(card, text), text) });
     field.classList.add("lx-game");
     s.current().check = () => field.lxCheck();
     s.show(s.prompt(label, null), el("div", { class: "lx-stimulus", "data-letter": "" }, frontLine(card, lang)), el("div", { class: "lx-stack lx-reach" }, field));
@@ -226,7 +227,7 @@ export function deckStep(step, s) {
     const options = seededShuffle([card.means, ...wrongChoices(card.means, pool((c) => c.means), CHOICES - 2, card.id)], `${card.id}:listen`);
     const again = ui.speakButton(say, { label: "Play it again", text: "Play again" });
     const slower = ui.speakButton((options_) => say({ ...options_, rate: 0.7 }), { label: "Play it slower", text: "Slower" });
-    const game = ui.choiceList(options, options.indexOf(card.means), { onAnswer: ({ correct }) => answered("listen-meaning", correct), lang: fromLang });
+    const game = ui.choiceList(options, options.indexOf(card.means), { onAnswer: ({ correct, picked }) => answered("listen-meaning", correct, options[picked]), lang: fromLang });
     game.classList.add("lx-game");
     s.current().pick = (n) => game.lxPick(n);
     s.show(s.prompt("What did you hear?", null), el("div", { class: "lx-stimulus" }, el("div", { class: "lx-listen-row" }, again, slower)), el("div", { class: "lx-stack lx-reach" }, game));
@@ -240,7 +241,7 @@ export function deckStep(step, s) {
     const options = seededShuffle([card.text, ...scriptChoices(card, cardsHere(), "text", CHOICES - 1, card.id)], `${card.id}:heard`);
     const again = ui.speakButton(say, { label: "Play it again", text: "Play again" });
     const slower = ui.speakButton((options_) => say({ ...options_, rate: 0.7 }), { label: "Play it slower", text: "Slower" });
-    const game = ui.choiceList(options, options.indexOf(card.text), { onAnswer: ({ correct }) => answered("listen-meaning", correct), lang });
+    const game = ui.choiceList(options, options.indexOf(card.text), { onAnswer: ({ correct, picked }) => answered("listen-meaning", correct, options[picked]), lang });
     game.classList.add("lx-game");
     game.setAttribute("data-letters", "");
     s.current().pick = (n) => game.lxPick(n);

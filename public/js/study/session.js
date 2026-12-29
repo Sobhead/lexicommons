@@ -943,6 +943,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     const step = plan.steps[index];
     const won = game?.answer(outcome === "wrong" ? "wrong" : feedbackMeaning === "hint" ? "hint" : "right", { recall: isRecall(step), due: Boolean(current.due) && !step.again });
     // Toward the day's quests (quests.js): letters are a script's cards, each of Match's pairs one.
+    if (game && outcome !== "wrong" && mode === "mistakes" && !step.again) game.count("mended");
     if (game && outcome !== "wrong" && step.kind === "deck" && teachesScript(allPacks().find((pack) => pack.id === step.pack))) game.count("letters", step.entries?.length ?? 1);
     // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish.
     const answerSound = () => (outcome === "wrong" ? playSound("wrong") : (won?.combo ?? 0) < 2 ? playSound("right") : won.combo % 10 === 0 ? playSound("match-last") : playSound("match", { step: won.combo }));
@@ -2482,7 +2483,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       const face = ui.character({ size: 96, hidden: true, state: won ? "heart" : "idle" });
       verdict = {
         title: won ? `You beat ${boss.name}` : `${boss.name} wins`,
-        node: el("div", { class: "lx-trial-end", "data-won": won ? "" : undefined }, won ? face : bossFace(boss, 96), ...(won ? [gift ? coins(gift.coins) : null, line(gift?.outfit ? `It dropped its ${boss.outfit.toLowerCase()}. It's yours, and Tinta's wearing it.` : gift ? "You have every boss outfit already. Take the coins." : "Already beaten this week, so this one was for fun.")] : [line("The words you missed are in Practice now. Come back and try again, as often as you like.")]).filter(Boolean)),
+        node: el("div", { class: "lx-trial-end", "data-won": won ? "" : undefined }, won ? face : bossFace(boss, 96), ...(won ? [gift ? coins(gift.coins) : null, line(gift?.outfit ? `It dropped its ${boss.outfit.toLowerCase()}. It's yours, and Tinta's wearing it.` : gift ? "You have every boss outfit already. Take the coins." : "Already beaten this week, so this one was for fun.")] : [line("The words you missed are in your mistake book now. Come back and try again, as often as you like.")]).filter(Boolean)),
       };
     } else {
       const gift = won ? giveStar(contentLanguage(), trial.unit) : null;

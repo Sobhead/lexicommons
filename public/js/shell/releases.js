@@ -1,6 +1,18 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6",
+    name: "The mistake book",
+    notes: [
+      "Mistake book, under Training on Study. Every word, letter and sentence you get wrong lands in it by itself, with the wrong ones from before too",
+      "Get one right on two different days and it's out. It counts anywhere in the app",
+      "Fix now asks only your mistakes, up to ten at a time",
+      "It shows what you answered next to the right answer. Tap one to see it explained",
+      "10 coins for each mistake you fix",
+      "Fixed: some buttons did nothing when pressed, like Practice letters on the Letters page, and Next and Done after a story",
+    ],
+  },
+  {
     version: "1.5",
     name: "Tiny stories",
     notes: [

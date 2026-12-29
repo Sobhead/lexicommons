@@ -526,6 +526,20 @@
   .lx-letter-grand strong { color: var(--ink-1); font-size: var(--size-16); }
   .lx-letter-grand small { color: var(--ink-2); font-size: var(--size-14); }
   .lx-letter-grand-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 38px; }
+  /* The mistake book (study/mistakes-ui.js): a row a mistake, its two ticks at the end. */
+  .lx-mistakes { display: grid; gap: var(--space-4); }
+  .lx-mistakes > * { margin: 0; }
+  .lx-mistakes p { margin: 0 0 var(--space-2); }
+  .lx-mistake-pays { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--space-3); }
+  .lx-mistake-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+  .lx-mistake > button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 60px; margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--edge); border-radius: 14px; background: var(--fill); color: var(--ink-1); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lx-mistake > button:active { background: var(--fill-active); }
+  .lx-mistake-words { display: grid; flex: 1; gap: 2px; min-width: 0; color: var(--ink-2); font-size: var(--size-14); line-height: 1.35; overflow-wrap: anywhere; }
+  .lx-mistake-words strong { color: var(--ink-1); font-size: 20px; font-weight: 600; line-height: 1.4; }
+  .lx-mistake-said { color: var(--m-wrong); }
+  .lx-mistake-ticks { display: flex; flex: none; gap: 5px; }
+  .lx-mistake-ticks i { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink-3); border-radius: 50%; font-size: 13px; font-style: normal; font-weight: 700; line-height: 1; }
+  .lx-mistake-ticks i[data-on] { border-color: var(--m-right); background: var(--m-right); color: var(--canvas, #000); }
   /* Stories (study/stories-ui.js): a talk, line under line. */
   .lx-story { position: relative; }
   .lx-story-art { display: grid; place-items: center; width: 30px; height: 30px; font-size: 22px; line-height: 1; }

@@ -9,6 +9,8 @@ import * as motion from "../lx/motion.js";
 import * as theme from "../lx/theme.js";
 import { readyTheme } from "../lx/theme-presets.js";
 import { play } from "../lx/sound.js";
+import { settleFixes } from "./mistakes-now.js";
+import { fixedLine } from "./mistakes-ui.js";
 import { settleQuests } from "./quests-now.js";
 import { questLines, questsCard } from "./quests-ui.js";
 import { GOALS, setGoal, xpNow } from "./xp.js";
@@ -164,6 +166,7 @@ export function chestNode(chest, { heading = "You found a chest" } = {}) {
 export function xpSummary(winnings) {
   const { earned, best, before, after, closedGoal, chest } = winnings;
   if (!winnings.quests) {
+    winnings.fixed = settleFixes();
     winnings.quests = settleQuests();
     if (winnings.quests.length) play("day-counted", { afterSpeech: true });
   }
@@ -178,6 +181,7 @@ export function xpSummary(winnings) {
     el("div", { class: "lx-xp-level" }, el("span", {}, up ? after.rank !== before.rank ? `Level ${after.level}: you're a ${after.rank} now 🎌` : `Level up! You're level ${after.level} 🎉` : `Level ${after.level}`), el("span", {}, `${n(after.into)}/${n(after.size)}`)),
     levelBar(after, up ? 0 : share(before.into, before.size)),
     ...(facts.length ? [el("p", { class: "lx-xp-line" }, facts.join(" · "))] : []),
+    ...(winnings.fixed ? [fixedLine(winnings.fixed)] : []),
     ...questLines(winnings.quests),
     ...(chest ? [chestNode(chest)] : []),
   );

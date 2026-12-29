@@ -6,7 +6,7 @@
 export const QUEST = { pays: 30, count: 3 };
 
 /** What a day counts: "sum" adds up, "most" keeps the best one. */
-export const TALLY = { right: "sum", recall: "sum", sessions: "sum", lessons: "sum", letters: "sum", words: "sum", alike: "sum", kanji: "sum", heard: "sum", story: "sum", combo: "most", speed: "most" };
+export const TALLY = { right: "sum", recall: "sum", sessions: "sum", lessons: "sum", letters: "sum", words: "sum", alike: "sum", kanji: "sum", heard: "sum", story: "sum", mended: "sum", combo: "most", speed: "most" };
 
 const s = (n) => (n === 1 ? "" : "s");
 // sort: a day has one of each. needs: how many it may ask for. can: what you can do today (quests-now.js), so nothing asks for what isn't open yet.
@@ -18,6 +18,7 @@ const KINDS = [
   { id: "letters", sort: "skill", needs: [10, 15, 20], mark: "あ", say: (n) => `Get ${n} letters right`, href: "#study/session/deck/kana-ja", can: (can) => can.letters >= 1 || can.deck },
   { id: "recall", sort: "skill", needs: [5, 8], mark: "⌨️", say: (n) => `Type or say ${n} answers`, href: "#study", can: (can) => can.lessons >= 3 },
   { id: "kanji", sort: "skill", needs: [5], mark: "字", say: (n) => `Get ${n} kanji right`, href: "#settings/kanji", can: (can) => can.kanji >= 5 },
+  { id: "mended", sort: "skill", needs: [5], mark: "📕", say: (n) => `Get ${n} right from your mistake book`, href: "#settings/mistakes", can: (can) => can.mistakes >= 5 },
   { id: "speed", sort: "game", mark: "⏱️", say: (n) => `Score ${n} in a speed round`, href: "#settings/speed", can: (can) => can.letters >= SPEED.least, needs: [10] },
   { id: "words", sort: "game", needs: [5, 8], mark: "📖", say: (n) => `Read ${n} real words`, href: "#settings/letters", can: (can) => can.letters >= 10 },
   { id: "story", sort: "game", needs: [1], mark: "📚", say: () => "Read a new story", href: "#settings/stories", can: (can) => can.stories >= 1 },
@@ -48,7 +49,7 @@ function numbersFrom(text) {
 
 /**
  * A day's three quests, as they're kept: one of each sort, from those you can do; a sort with none open gives its place to another. Not one you
- * had yesterday when there's another of its sort. can: { letters: met, deck: the letters are here, alike, lesson, lessons: done, stories: open and unread, kanji: learned, best: speed }.
+ * had yesterday when there's another of its sort. can: { letters: met, deck: the letters are here, alike, lesson, lessons: done, stories: open and unread, mistakes: ready to fix, kanji: learned, best: speed }.
  */
 export function pickQuests(day, can, yesterday = []) {
   const random = numbersFrom(day);

@@ -11,6 +11,7 @@
 //   quests:<day>  the day's three quests: { at, day, what: ["combo:10", …] }
 //   quest:<day>:<id>  one of them done, or "chest": the chest for all three opened: { at, day }
 //   speed:<score>  a best speed round: { at, day }
+//   fixed:<day>  how many mistakes came out of the mistake book that day: { at, day, n } (study/mistakes.js)
 //   goal        the daily goal you chose: { at, xp }
 //   wear        what Tinta wears: { at, what } ("" for nothing)
 // Coins are worked out from these, never kept: one for every XP ever won, less what was bought, with what the table and bets paid.
@@ -23,6 +24,7 @@ import { BOSS, BOSSES, STAR, mondayOf } from "./trial.js";
 import { BOXES, isDue } from "./kanji.js";
 import { QUEST, SPEED, TALLY, readQuest } from "./quests.js";
 import { GRAND, PRIZES } from "./letters.js";
+import { FIX } from "./mistakes.js";
 import { BET, CHEST, FREEZE, OUTFITS, PRICES, betNow, rankOf, rollBought } from "./shop.js";
 import { SECRET_THEMES } from "../lx/theme-presets.js";
 import { sampleKey } from "./sample-mode.js";
@@ -167,6 +169,7 @@ export function coinsNow(now = Date.now()) {
     else if (key.startsWith("star:")) coins += starPays(key);
     else if (key.startsWith("quest:")) coins += key.endsWith(":chest") ? 0 : QUEST.pays;
     else if (key.startsWith("speed:")) coins += SPEED.pays;
+    else if (key.startsWith("fixed:")) coins += thing.n * FIX.pays;
     else coins += thing.win === "coins" ? thing.what : worth(thing);
   }
   const bets = bought(BET.what);
@@ -313,6 +316,17 @@ export function keepSpeed(score, now = Date.now()) {
   return { coins: SPEED.pays };
 }
 
+/** Pays for the mistakes fixed on a day, as many as it now counts, each once: { fixed, coins } just now. */
+export function payFixes(day, n, now = Date.now()) {
+  const key = `fixed:${day}`;
+  const had = kept.things[key]?.n ?? 0;
+  const paid = Math.min(FIX.most, n);
+  if (paid <= had) return { fixed: 0, coins: 0 };
+  kept.things[key] = { at: Math.max(now, (kept.things[key]?.at ?? 0) + 1), day, n: paid };
+  save();
+  return { fixed: paid - had, coins: (paid - had) * FIX.pays };
+}
+
 /** The table today, on every device: hands dealt. */
 export const handsToday = (now = Date.now()) => Object.entries(kept.things).reduce((sum, [key, thing]) => (key.startsWith("table:") && thing.day === dayKey(now) ? sum + thing.hands : sum), 0);
 /** Coins put down at the table (hands: a hand dealt with them) or paid back, on this device's record for the day. */
@@ -404,7 +418,7 @@ export function xpRun({ quick = false } = {}) {
 
 // ---------- on your other devices (sync.js) ----------
 
-const THING = /^(?:(xp|chest|buy):[0-9a-f]{16}|(table):\d{4}-\d{2}-\d{2}:[0-9a-f]{8}|(boss):\d{4}-\d{2}-\d{2}|(star):[a-z]{2,3}:[a-z0-9/-]{1,80}|(tally):\d{4}-\d{2}-\d{2}:[0-9a-f]{8}|(quests):\d{4}-\d{2}-\d{2}|(quest):\d{4}-\d{2}-\d{2}:[a-z]{1,12}|(speed):[1-9]\d{0,2}|(kanji):\p{Script=Han})$/u;
+const THING = /^(?:(xp|chest|buy):[0-9a-f]{16}|(table):\d{4}-\d{2}-\d{2}:[0-9a-f]{8}|(boss):\d{4}-\d{2}-\d{2}|(star):[a-z]{2,3}:[a-z0-9/-]{1,80}|(tally):\d{4}-\d{2}-\d{2}:[0-9a-f]{8}|(quests):\d{4}-\d{2}-\d{2}|(quest):\d{4}-\d{2}-\d{2}:[a-z]{1,12}|(speed):[1-9]\d{0,2}|(fixed):\d{4}-\d{2}-\d{2}|(kanji):\p{Script=Han})$/u;
 const whole = (n, most) => Number.isInteger(n) && n > 0 && n <= most;
 const only = (value, fields) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).sort().join() === fields;
 
@@ -421,6 +435,7 @@ export function checkXpRecord(record, key) {
   if (kind === "buy") return PRICES.get(v.what) === v.cost && (v.what === BET.what ? only(v, "cost,day,goal,what") && GOALS.some((goal) => goal.xp === v.goal) : only(v, "cost,day,what"));
   if (kind === "boss") return only(v, "day,what") && mondayOf(key.slice(5)) === key.slice(5) && mondayOf(v.day) === key.slice(5) && (v.what === "" || BOSSES.some((boss) => boss.id === v.what));
   if (kind === "star" || kind === "speed") return only(v, "day");
+  if (kind === "fixed") return only(v, "day,n") && key === `fixed:${v.day}` && whole(v.n, FIX.most);
   if (kind === "quest") return only(v, "day") && key.startsWith(`quest:${v.day}:`) && (key.endsWith(":chest") || Boolean(readQuest(`${key.slice(17)}:1`)));
   if (kind === "quests") return only(v, "day,what") && key === `quests:${v.day}` && Array.isArray(v.what) && v.what.length >= 1 && v.what.length <= QUEST.count && v.what.every((one) => typeof one === "string" && readQuest(one));
   if (kind === "tally") return only(v, "day,n") && key.startsWith(`tally:${v.day}:`) && v.n && typeof v.n === "object" && !Array.isArray(v.n) && Object.entries(v.n).every(([what, n]) => Object.hasOwn(TALLY, what) && whole(n, TALLY_MOST));

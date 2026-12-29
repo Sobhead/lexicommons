@@ -532,7 +532,7 @@ function openSession(rest, params = {}, entrance = state.session ? "push" : "up"
   closeSession({ push: entrance === "push", now: entrance === "now" });
   state.sessionRoute = rest.join("/");
   // A session started from Today, the Knowledge page, the path or Explore's lessons goes back there when it's over (Study otherwise).
-  const back = params.from === "today" ? "#today" : params.from === "know" ? "#know" : params.from === "path" ? "#study/path" : params.from === "tests" ? "#settings/tests" : params.from === "packs" ? "#settings/wordpacks" : params.from === "explore" ? "#explore" : params.from === "settings" ? "#settings/study" : "#study";
+  const back = params.from === "today" ? "#today" : params.from === "know" ? "#know" : params.from === "path" ? "#study/path" : params.from === "tests" ? "#settings/tests" : params.from === "mistakes" ? "#settings/mistakes" : params.from === "packs" ? "#settings/wordpacks" : params.from === "explore" ? "#explore" : params.from === "settings" ? "#settings/study" : "#study";
   state.session = runSession(app, mode, args.join("/") || undefined, {
     entrance,
     onExit: () => {
