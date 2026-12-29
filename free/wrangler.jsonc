@@ -117,7 +117,8 @@
     "APPLE_KEY_ID": "",
     "COMMUNITY_SHARING": "admins",
     "SIGNUPS": "open",
-    "PUSHY_REMINDERS": "true"
+    "PUSHY_REMINDERS": "true",
+    "FIND_LANGUAGE": "ja"
   },
   "triggers": {
     "crons": [

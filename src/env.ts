@@ -31,6 +31,8 @@ export interface Env {
   // The one switch for everything a learner puts in front of others in Explore (community.ts sharingOpenFor): "everyone", or anything else
   // for admins only ("admins" at launch).
   COMMUNITY_SHARING: string;
+  /** The one language the cron files packs of for finding (src/find.ts), others as someone looks in them; all of them when unset. */
+  FIND_LANGUAGE?: string;
   /** New accounts: "open" or "paused" (src/signups.ts; the SIGNUPS switch). */
   SIGNUPS?: string;
   // The in-app AI with a key of your own (public/js/ai/own-key.js): "true" offers it. Off on the main site until it's switched on; a

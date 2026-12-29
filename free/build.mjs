@@ -65,12 +65,19 @@ for (const [file, title] of [["privacy.html", "Privacy"], ["terms.html", "Terms"
 const migrations = readdirSync(join(APP, "migrations")).filter((f) => f.endsWith(".sql")).sort();
 const setup = migrations.map((name) => ({ id: name, sql: statements(readFileSync(join(APP, "migrations", name), "utf8")) }));
 const index = await indexStatements(APP, seed.catalogue, seed.files, async () => [], async () => null);
-// A pack's new version takes its old one's number: the old rows go first, or the new one clashes with them.
-index.unshift("DELETE FROM item_versions WHERE item_id IN (SELECT id FROM items WHERE curated = 1);");
-const stamp = createHash("sha256").update(index.join("\n").replace(/\b1[6-9]\d{11}\b/g, "0")).digest("hex").slice(0, 8);
-for (let n = 0; n * 30 < index.length; n++) setup.push({ id: `index-${stamp}-${n}`, sql: index.slice(n * 30, (n + 1) * 30).map((s) => s.replace(/;$/, "")) });
-writeFileSync(join(APP, "free", "generated.js"), `export const setup = ${JSON.stringify(setup)};\nexport const library = ${JSON.stringify(library)};\n`);
+// A step per pack, named by what it writes: a release writes only the packs it changed (each row costs the free plan's day about ten).
+// The old version's row goes first: a new one takes its number.
+const rows = new Map();
+for (const sql of index) {
+  const id = /^INSERT INTO (?:items|item_versions) \([^)]*\) VALUES \('([a-z0-9-]+)'/.exec(sql)?.[1];
+  if (!id) throw new Error(`Not a pack's row: ${sql.slice(0, 120)}`);
+  rows.set(id, [...(rows.get(id) ?? [`DELETE FROM item_versions WHERE item_id = '${id}'`]), sql.replace(/;$/, "")]);
+}
+const packs = [...rows].map(([id, sql]) => ({ id: `pack-${id}-${createHash("sha256").update(sql.join("\n").replace(/\b1[6-9]\d{11}\b/g, "0")).digest("hex").slice(0, 8)}`, sql }));
+const first = (one) => (/^pack-(.*-)?ja-/.test(one.id) ? 0 : 1);
+packs.sort((a, b) => first(a) - first(b));
+writeFileSync(join(APP, "free", "generated.js"), `export const setup = ${JSON.stringify(setup)};\nexport const packs = ${JSON.stringify(packs)};\nexport const library = ${JSON.stringify(library)};\n`);
 const large = Object.entries(library).filter(([, f]) => f.size > 25 * 1024 * 1024);
 if (large.length) throw new Error(`Too large for a static file: ${large.map(([k]) => k).join(", ")}`);
-console.log(`Built ${Object.keys(library).length} library files, ${setup.length} setup steps (${index.length} index rows).`);
+console.log(`Built ${Object.keys(library).length} library files, ${setup.length} setup steps, ${packs.length} packs for Explore.`);
 if (!existsSync(join(DIST, "app", "index.html"))) throw new Error("The app's page is missing.");

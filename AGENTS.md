@@ -2918,6 +2918,9 @@ migrations/       D1 schema
   of the lessons before it). An answer from memory pays double a tap, one that was due a little more (xp.js xpFor). `test-training.mjs`.
   Since 1.2.2, New per day (`study/daily.js`, `study/daily-ui.js`; settings `daily.letters`, `daily.kanji`, `daily.words`, 0 no limit): how many new ones a day
   brings by themselves, counted once asked. A lesson stays whole, so words can go a little over. `test-script-pack.mjs`, `test-training.mjs`.
+- **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
+  215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
+  (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.
 - **The streak never pressures** (chosen 1 Nov 2026): no warning, countdown,
   loss count, purchase or sad character, anywhere. A day counts with one finished thing (study/done.js), starts at 4 am,
   and is held by an earned rest day, mending (two things the next day) or a pause; a break is day 1 again. Its rules

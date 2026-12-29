@@ -3,7 +3,7 @@
 
 import worker from "../src/index";
 import type { Env } from "../src/env";
-import { library, setup } from "./generated.js";
+import { library, packs, setup } from "./generated.js";
 import { store, storeSchema } from "./store";
 
 export { PracticeRoom } from "../src/index";
@@ -24,10 +24,16 @@ async function makeVapid() {
   return { publicKey, privateJwk: JSON.stringify({ kty, crv, x, y, d }) };
 }
 
+const steps = (db: D1Database) => db.prepare("SELECT step, value FROM free_setup").all<{ step: string; value: string | null }>();
+
+// Writing nothing once it's set up: the free plan refuses every write past the day's 100,000 rows, and the app opens all the same.
 async function prepare(db: D1Database): Promise<Ready | { left: number }> {
   if (ready) return ready;
-  await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS free_setup (step TEXT PRIMARY KEY, value TEXT)")]);
-  const done = await db.prepare("SELECT step, value FROM free_setup").all<{ step: string; value: string | null }>();
+  const done = await steps(db).catch(async (e) => {
+    if (!/no such table/i.test(String(e))) throw e;
+    await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS free_setup (step TEXT PRIMARY KEY, value TEXT)")]);
+    return steps(db);
+  });
   const have = new Map(done.results.map((row) => [row.step, row.value]));
   const todo = setup.filter((step) => !have.has(step.id));
   let used = 0;
@@ -55,6 +61,18 @@ async function prepare(db: D1Database): Promise<Ready | { left: number }> {
   return (ready = { secret, vapid: JSON.parse(vapid) });
 }
 
+// Explore's rows for the packs this repo ships: a few packs at a time, only those that changed, and never while someone waits.
+async function indexPacks(db: D1Database, most: number) {
+  try {
+    const have = new Set((await steps(db)).results.map((row) => row.step));
+    for (const step of packs.filter((one) => !have.has(one.id)).slice(0, most)) {
+      await db.batch([...step.sql.map((sql) => db.prepare(sql)), db.prepare("INSERT INTO free_setup (step) VALUES (?) ON CONFLICT DO NOTHING").bind(step.id)]);
+    }
+  } catch (e) {
+    console.warn(JSON.stringify({ index_packs: String((e as Error)?.message ?? e) }));
+  }
+}
+
 const withStores = (env: Env, { secret, vapid }: Ready): Env => ({
   ...env,
   VAPID_PUBLIC_KEY: env.VAPID_PUBLIC_KEY || vapid.publicKey,
@@ -67,14 +85,26 @@ const withStores = (env: Env, { secret, vapid }: Ready): Env => ({
 export default {
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const state = await prepare(env.DB);
-    if ("secret" in state) await worker.scheduled(controller, withStores(env, state), ctx);
+    if (!("secret" in state)) return;
+    await worker.scheduled(controller, withStores(env, state), ctx);
+    await indexPacks(env.DB, 4);
   },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const state = await prepare(env.DB);
+    let state;
+    try {
+      state = await prepare(env.DB);
+    } catch (e) {
+      console.error(JSON.stringify({ setup_error: String((e as Error)?.message ?? e) }));
+      return new Response("This copy of Lexicommons can't reach its database right now. Your progress is kept on your phone. Try again in a while.\n", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "600" },
+      });
+    }
     if ("left" in state) {
       const headers = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", Refresh: "2", "Retry-After": "2" };
       return new Response(`Setting up your copy of Lexicommons: ${state.left} steps left. This page reloads by itself.\n`, { status: 503, headers });
     }
+    if (new URL(request.url).pathname === "/app/") ctx.waitUntil(indexPacks(env.DB, 8));
     return worker.fetch(request, withStores(env, state), ctx);
   },
 } satisfies ExportedHandler<Env>;

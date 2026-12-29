@@ -92,7 +92,7 @@ export default {
     // up to date (nothing to do is one write that changes nothing).
     keep(currentCatalogue(env).then((state) => syncLibraryIndex(env, state.catalogue, "cron", state.rev)).catch(failed("library-index", "library_index_error")));
     // The index for finding a pack from what you typed (src/find.ts): what's been published since the last pass.
-    keep(indexMissing(env, { limit: 6 }).catch(failed("find-index", "find_index_error")));
+    keep(indexMissing(env, env.FIND_LANGUAGE ? { limit: 1, language: env.FIND_LANGUAGE } : { limit: 6 }).catch(failed("find-index", "find_index_error")));
     // What reaches an admin about moderation and errors (src/admin-alerts.ts).
     keep(
       runAdminAlerts(env, Date.now()).then((r) => {

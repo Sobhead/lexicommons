@@ -1,22 +1,22 @@
 // Service worker: keeps the app shell available offline. Pages that change who you are or what you can reach
 // (sign-in, consent, the gate, every API, MCP, uploads) always go to the network and are never cached.
 
-const VERSION = "shell-763";
+const VERSION = "shell-764";
 // The whole app shell, so it works offline straight after install. Bump VERSION (and the ?v= in app/index.html)
 // whenever these change.
 const SHELL = [
   "/app/",
-  "/js/lx/theme-boot.js?v=763",
-  "/css/lx/tokens.css?v=763",
+  "/js/lx/theme-boot.js?v=764",
+  "/css/lx/tokens.css?v=764",
   "/css/lx/art.css",
-  "/css/lx/base.css?v=763",
-  "/css/lx/components.css?v=763",
-  "/css/lx/presets.css?v=763",
-  "/css/lx/appearance.css?v=763",
-  "/css/shell.css?v=763",
-  "/css/lx/settings-wide.css?v=763",
-  "/css/splash.css?v=763",
-  "/js/shell/main.js?v=763",
+  "/css/lx/base.css?v=764",
+  "/css/lx/components.css?v=764",
+  "/css/lx/presets.css?v=764",
+  "/css/lx/appearance.css?v=764",
+  "/css/shell.css?v=764",
+  "/css/lx/settings-wide.css?v=764",
+  "/css/splash.css?v=764",
+  "/js/shell/main.js?v=764",
   "/js/shell/api.js",
   "/js/shell/route.js",
   "/js/lx/i18n.js",
@@ -573,15 +573,15 @@ const SHELL = [
   "/js/practice/store.js",
   "/js/practice/learner.js",
   "/js/practice/ui.js",
-  "/css/lx/practice.css?v=763",
-  "/css/lx/reader.css?v=763",
-  "/css/lx/know.css?v=763",
-  "/css/lx/translate.css?v=763",
-  "/css/lx/explore.css?v=763",
-  "/css/lx/read.css?v=763",
-  "/css/lx/redesign.css?v=763",
-  "/css/lx/study-screens.css?v=763",
-  "/css/lx/path-page.css?v=763",
+  "/css/lx/practice.css?v=764",
+  "/css/lx/reader.css?v=764",
+  "/css/lx/know.css?v=764",
+  "/css/lx/translate.css?v=764",
+  "/css/lx/explore.css?v=764",
+  "/css/lx/read.css?v=764",
+  "/css/lx/redesign.css?v=764",
+  "/css/lx/study-screens.css?v=764",
+  "/css/lx/path-page.css?v=764",
   "/js/read/store.js",
   "/js/read/highlights.js",
   "/js/read/search.js",
@@ -716,6 +716,8 @@ self.addEventListener("fetch", (event) => {
             const copy = response.clone();
             caches.open(VERSION).then((cache) => cache.put("/app/", copy));
           }
+          // A server that's failing opens the kept app, as with no network.
+          if (response.status >= 500 && url.pathname.startsWith("/app/")) return caches.match("/app/").then((kept) => kept ?? response);
           return response;
         })
         .catch(() => caches.match("/app/")),
@@ -737,6 +739,7 @@ self.addEventListener("fetch", (event) => {
           const copy = response.clone();
           caches.open(into).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }
+        if (response.status >= 500 && !event.request.headers.has("range")) return caches.match(event.request).then((kept) => kept ?? response);
         return response;
       })
       // Offline: the kept copy, and for a request asking for a range (an audio element's), the part asked for.

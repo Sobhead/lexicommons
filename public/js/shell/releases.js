@@ -1,5 +1,6 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
+  { version: "1.2.3", name: "Stays open", notes: ["The app opens even when Cloudflare's free daily limit is used up", "Updates use far less of that limit"] },
   { version: "1.2.2", name: "Your pace", notes: ["Pick how many new letters, kanji and words you get a day: Study → New per day"] },
   {
     version: "1.2.1",
