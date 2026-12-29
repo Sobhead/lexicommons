@@ -418,11 +418,11 @@ function cardsGroup(pack) {
 
 function studyDeck(pack) {
   if (!plainItems(pack).length) return null;
-  const { due, fresh, total } = deckOverview(pack);
+  const { due, again, fresh, total } = deckOverview(pack);
   return ui.group(null, [
     ui.listRow({
       title: "Study these cards",
-      sub: deckLine({ due, fresh, total }),
+      sub: deckLine({ due, again, fresh, total }),
       onclick: () => {
         if (learning() !== pack.language) setLearning(pack.language, pack.from && pack.from !== pack.language ? pack.from : fromFor(pack.language, speaks()));
         location.hash = `#study/session/deck/${encodeURIComponent(pack.id)}`;

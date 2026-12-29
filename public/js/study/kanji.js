@@ -10,9 +10,13 @@ export const REVIEWS = 10; // at most in a session
 export const BOXES = [1, 3, 7, 16, 35, 90];
 export const KNOWN_BOX = 3; // from here it counts as known
 
-/** Where a kanji stands after an answer: { box, due }. Forgotten, it starts again tomorrow. */
+/**
+ * Where a kanji stands after an answer: { box, due }. Forgotten, it starts again, and it's due at once: before any new ones. Right the same day it
+ * was last asked, it doesn't move further: it's back tomorrow.
+ */
 export function nextBox(was, right, today) {
-  const box = !right ? 0 : was ? Math.min(BOXES.length - 1, was.box + 1) : 0;
+  if (!right) return { box: 0, due: today };
+  const box = was && was.day !== today ? Math.min(BOXES.length - 1, was.box + 1) : 0;
   return { box, due: addDays(today, BOXES[box]) };
 }
 export const isDue = (one, today) => Boolean(one) && one.due <= today;

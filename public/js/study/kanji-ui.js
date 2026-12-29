@@ -187,6 +187,7 @@ export function kanjiPage(page) {
 
   // ---------- the page: how far you are, what's due, every kanji ----------
   function home() {
+    const leaving = Boolean(run) || Boolean(body.querySelector(".lx-kanji-over"));
     run = null;
     title.hidden = false;
     const today = dayKey();
@@ -199,6 +200,7 @@ export function kanjiPage(page) {
         el("p", { class: "lx-kanji-count" }, el("strong", {}, String(learned)), ` of ${all.length} learned`),
         due.length ? go(`Review ${Math.min(REVIEWS, due.length)}`, () => session("review", due.slice(0, REVIEWS))) : null,
         fresh.length ? go(`Learn ${Math.min(SET, fresh.length)} new`, () => session("learn", fresh.slice(0, SET)), due.length ? "gray" : "go") : null,
+        due.length && fresh.length ? el("p", { class: "lx-muted lx-kanji-note" }, "Best to finish the reviews before new ones.") : null,
         !due.length && learned ? el("p", { class: "lx-muted lx-kanji-note" }, "Nothing to review right now. Each one comes back just before you'd forget it.") : null,
         el(
           "div",
@@ -211,6 +213,8 @@ export function kanjiPage(page) {
         el("p", { class: "lx-small lx-muted" }, "Strokes from ", el("a", { href: "https://kanjivg.tagaini.net", target: "_blank", rel: "noopener" }, "KanjiVG"), " by Ulrich Apel, CC BY-SA 3.0. The tricks are for remembering, not real history."),
       ].filter(Boolean),
     );
+    // Back from a session: the list from its top.
+    if (leaving) title.scrollIntoView({ block: "end" });
   }
   function look(one) {
     const layer = ui.sheetLayer({ label: one.means });
@@ -243,7 +247,12 @@ export function kanjiPage(page) {
     // An answer: what it won, then on.
     const answered = (right, words, { recall = false, more = null } = {}) => {
       const { one } = steps[index];
-      if (!right) missed.add(one.k);
+      if (!right) {
+        missed.add(one.k);
+        // It comes back before the end, up to twice.
+        const { tries = 0 } = steps[index];
+        if (tries < 2) steps.push({ ...steps[index], tries: tries + 1 });
+      }
       const won = run.answer(right ? "right" : "wrong", { recall, due });
       foot.replaceChildren(
         ...[el("p", { class: "lx-kanji-result", role: "status", "data-right": right ? "" : undefined }, el("strong", {}, `${right ? words : "Not quite"}${won.xp ? ` +${won.xp} XP` : ""}`), more), go("Next", next, "white")].filter(Boolean),
@@ -329,7 +338,7 @@ export function kanjiPage(page) {
         ...[
           el("h2", { class: "lx-kanji-over" }, due ? "Reviews done" : `${set.length} new kanji`),
           el("div", { class: "lx-kanji-set" }, set.map((one) => el("span", { class: "lx-kanji-tile", lang: "ja", "data-state": "learning", "data-wrong": missed.has(one.k) ? "" : undefined }, one.k))),
-          el("p", { class: "lx-muted" }, missed.size ? `The outlined ${missed.size === 1 ? "one needs" : "ones need"} another look tomorrow.` : due ? "All of them right. They'll wait longer this time." : "They come back tomorrow, so you keep them."),
+          el("p", { class: "lx-muted" }, missed.size ? `The outlined ${missed.size === 1 ? "one is" : "ones are"} up again right away, before anything new.` : due ? "All of them right. They'll wait longer this time." : "They come back tomorrow, so you keep them."),
           won ? xpSummary(won) : null,
           again.length ? go(`Review ${Math.min(REVIEWS, again.length)} more`, () => session("review", again.slice(0, REVIEWS)), "gray") : null,
           go("Done", home, "white"),

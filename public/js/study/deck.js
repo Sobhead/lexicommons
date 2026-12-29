@@ -11,7 +11,7 @@ import { separatorOf } from "./pack-format.js";
 import { allPacks, isPackOn, packSounds } from "./packs.js";
 import { hasClip } from "./clips.js";
 import { learning } from "./learning.js";
-import { studiedUnits, unitState } from "./progress.js";
+import { studiedUnits, unitEvidence, unitState } from "./progress.js";
 import { LENGTHS, getStudySettings } from "./settings.js";
 import { WORDS } from "./content.js";
 import { spelledAlike } from "../lang/index.js";
@@ -161,23 +161,34 @@ export function cardsOf(pack) {
 /** The packs with cards in the language you're learning, that are on. */
 export const decksHere = () => allPacks().filter((pack) => pack.language === learning() && plainItems(pack).length && isPackOn(pack.id));
 
-/** How a deck stands: { total, due, fresh } (fresh: never asked yet). */
+const lastAnswer = (unit, lang) => unitEvidence(unit, lang).findLast((row) => row.outcome === "right" || row.outcome === "wrong")?.outcome ?? null;
+/**
+ * A card still being learned, whatever the scheduler says about tomorrow: missed the last time it was asked; a script's letter also until it's
+ * been right twice. It comes back before anything new does (29 Dec 2026: six kana missed were gone until the next day, six new ones in their place).
+ */
+const stillLearning = (unit, state, lang, script) => !state.isNew && (lastAnswer(unit, lang) === "wrong" || (script && state.right < 2));
+
+/** How a deck stands: { total, due, again, fresh } (again: not due, but still being learned; fresh: never asked yet). */
 export function deckOverview(pack, now = Date.now()) {
   let due = 0;
+  let again = 0;
   let fresh = 0;
+  const script = teachesScript(pack);
   const lang = pack.language;
   const cards = plainItems(pack);
   for (const card of cards) {
-    const state = unitState(deckUnit(pack.id, card.id), { lang, now });
+    const unit = deckUnit(pack.id, card.id);
+    const state = unitState(unit, { lang, now });
     if (state.due) due++;
     else if (state.isNew) fresh++;
+    else if (stillLearning(unit, state, lang, script)) again++;
   }
-  return { total: cards.length, due, fresh };
+  return { total: cards.length, due, again, fresh };
 }
 
 /** A deck's overview in a few words. */
-export function deckLine({ due, fresh, total }) {
-  const parts = [due && `${due.toLocaleString()} due`, fresh && `${fresh.toLocaleString()} new`].filter(Boolean);
+export function deckLine({ due, again = 0, fresh, total }) {
+  const parts = [again && `${again.toLocaleString()} to learn`, due && `${due.toLocaleString()} due`, fresh && `${fresh.toLocaleString()} new`].filter(Boolean);
   return parts.length ? parts.join(" · ") : `${total.toLocaleString()} ${total === 1 ? "card" : "cards"}, nothing due now`;
 }
 
@@ -247,23 +258,38 @@ export function deckSession(id, now = Date.now()) {
   const entries = cardsOf(deck).map((entry) => ({ ...entry, state: unitState(entry.unit, { lang: deck.language, now }) }));
   const due = entries.filter((entry) => entry.state.due).sort((a, b) => lowest(a.state) - lowest(b.state));
   const fresh = entries.filter((entry) => entry.state.isNew);
+  const script = teachesScript(deck);
+  const mixed = (list) => (script ? seededShuffle(list, `${deck.id}:${now}`) : list);
   const step = (entry, game, skill, extra = {}) => deckStepOf(deck.id, entry, game, skill, extra);
   const steps = [];
-  const asked = due.slice(0, room).map((entry) => step(entry, ...Object.values(gameFor(entry, entry.state, allowed)), { meaning: entry.state.slipping ? "slipping" : "review" }));
-  // New ones in the room what's due leaves, none while twice a session's worth is due. Each met first, asked near the end.
-  const newCount = due.length >= 2 * room ? 0 : Math.min(settings.quick.newPerSession + 2, Math.max(0, Math.ceil((room - asked.length) / 2)));
+  // What's still being learned, first (stillLearning): one missed last time is shown again before it's asked, by the gentlest game it has.
+  const unsure = entries.filter((entry) => stillLearning(entry.unit, entry.state, deck.language, script)).sort((a, b) => a.state.lastAt - b.state.lastAt);
+  const missed = unsure.filter((entry) => lastAnswer(entry.unit, deck.language) === "wrong").slice(0, room);
+  const back = [...new Set([...missed, ...unsure, ...due])].slice(0, room);
+  const looks = missed.filter((entry) => back.includes(entry) && !entry.card.cloze).map((entry) => step(entry, "card", "read", { first: true, back: true, meaning: "review" }));
+  const asked = mixed(back).map((entry) => {
+    const { game, skill } = gameFor(entry, entry.state, allowed);
+    const gentle = missed.includes(entry) && entry.games.includes("choose") && allowed.includes("choose");
+    return step(entry, gentle ? "choose" : game, gentle ? "read" : skill, { meaning: entry.state.slipping ? "slipping" : "review" });
+  });
+  steps.push(...looks);
+  // New ones in the room what's due leaves, none while twice a session's worth is due, and a script's none while
+  // any is still missed, then only in the place of letters learned. Each met first, asked near the end.
+  const most = settings.quick.newPerSession + 2;
+  const newCount = due.length >= 2 * room ? 0 : Math.max(0, Math.min(most, Math.ceil((room - asked.length) / 2), script ? (missed.length ? 0 : most - unsure.length) : most));
   const coming = fresh.slice(0, newCount);
   steps.push(...coming.map((entry) => (entry.card.cloze ? null : step(entry, "card", "read", { first: entry.state.met === 0, meaning: "new" }))).filter(Boolean));
-  const round = matchStep([...coming, ...due.slice(0, room)], deck);
-  if (round && allowed.includes("match") && steps.length + asked.length + coming.length + 1 <= room + newCount) steps.push(round);
+  const round = matchStep([...coming, ...back], deck);
+  if (round && allowed.includes("match") && steps.length + asked.length + coming.length + 1 <= room + newCount + looks.length) steps.push(round);
   steps.push(...asked);
-  for (const entry of coming) {
+  for (const entry of mixed(coming)) {
     const { game, skill } = gameFor(entry, entry.state, allowed);
     // Seen just now, it's asked by the gentlest game it has: a card it was shown on is a self-grade only if nothing else fits.
     steps.push(step(entry, game === "card" && entry.games.includes("choose") && allowed.includes("choose") ? "choose" : game, skill, { meaning: "new" }));
   }
   if (!steps.length) return { title: deck.name, steps: [], empty: "Nothing to go over in this deck right now.", pose: "lounge" };
-  return { title: deck.name, steps, deck: deck.id };
+  // One missed comes back before the end (session.js).
+  return { title: deck.name, steps, deck: deck.id, retries: true };
 }
 
 const lowest = (state) => Math.min(...state.trained.map((skill) => state.strengths[skill]?.recall ?? 1));

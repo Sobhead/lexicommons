@@ -923,6 +923,12 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     return content;
   };
 
+  // The step just missed, once more before the end, up to twice.
+  function bringBack() {
+    const asked = plan.steps[index];
+    if (plan.retries && (asked.tries ?? 0) < 2) plan.steps.push(stillPlayable({ ...asked, tries: (asked.tries ?? 0) + 1, again: true, isNew: false, news: undefined }));
+  }
+
   // item: the sentence the answer was about, shown (and heard) under the feedback; literal: its Dutch-order line too.
   // answer: what you answered, as text (a question to your AI carries it); skipped: you said you didn't know.
   function finishStep(outcome, { feedbackMeaning, title, text, item, literal = false, answer, skipped = false, also = [], sound = true, learn = null } = {}) {
@@ -944,7 +950,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     if (trial && outcome === "wrong") motion.decorate(sessionBar.lxCount, [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 260 });
     // A lesson or a practice: what you missed comes back before the end, once more than it was missed, up to twice.
     const asked = plan.steps[index];
-    if (outcome === "wrong" && plan.retries && (asked.tries ?? 0) < 2) plan.steps.push(stillPlayable({ ...asked, tries: (asked.tries ?? 0) + 1, again: true, isNew: false, news: undefined }));
+    if (outcome === "wrong") bringBack();
     updateProgress();
     if ((won?.combo ?? 0) >= COMBO_SHOWS) motion.decorate(sessionBar.lxCount, [{ transform: "none" }, { transform: "scale(1.5) rotate(-6deg)", offset: 0.4 }, { transform: "none" }], { duration: 320 });
     // Answered: nothing more to type, and the keys go, so the result has the screen and Continue is where it always is. The app
@@ -2119,7 +2125,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   }
 
   // What a deck's steps need from the screen (deck-steps.js).
-  const deckScreen = { show, setBar, prompt, finishStep, fit, settings, touched, results, sayTapped, afterAnswerSound, tileSounds, sayCard: (step) => drawSay(step, false), advance: () => advance(), current: () => current, index: () => index };
+  const deckScreen = { bringBack, show, setBar, prompt, finishStep, fit, settings, touched, results, sayTapped, afterAnswerSound, tileSounds, sayCard: (step) => drawSay(step, false), advance: () => advance(), current: () => current, index: () => index };
 
   // ---------- games that can't be played for now ----------
 

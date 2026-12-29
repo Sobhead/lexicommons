@@ -98,7 +98,7 @@ export function deckStep(step, s) {
     const extra = card.sentence ? ui.wordMeaning({ said: card.sentence, gloss: card.sentenceBack }, { lang, state: "hidden" }) : reading ? ui.wordMeaning({ said: reading, gloss: "how it's said" }, { lang, state: "hidden" }) : null;
     const shown = ui.studyCard(
       {
-        tags: step.first ? [["New card", "new"]] : [],
+        tags: step.back || step.again ? [["Once more", "new"]] : step.first ? [["New card", "new"]] : [],
         words: wordsOf(card.text, lang).map((text) => ({ text, ...(card.reading && !reading ? { reading: card.reading } : {}) })),
         literal: [],
         punct: "",
@@ -113,6 +113,7 @@ export function deckStep(step, s) {
       s.current().answered = true;
       keep("card", outcome);
       s.results[s.index()] = outcome === "wrong" ? "wrong" : "right";
+      if (outcome === "wrong") s.bringBack();
       s.advance();
     };
     const reveal = () => {

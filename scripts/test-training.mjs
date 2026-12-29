@@ -53,7 +53,7 @@ assert.deepEqual(X.giveStar("ja", "path-ja/coffee-and-keys", now), { coins: 100 
 assert.equal(X.giveStar("ja", "path-ja/coffee-and-keys", now), null);
 assert.ok(X.hasStar("ja", "path-ja/coffee-and-keys") && X.stars("ja") === 1 && X.stars("nl") === 0);
 
-// Kanji come back further apart each time, tomorrow when forgotten.
+// Kanji come back further apart each time, at once when forgotten.
 let at = null;
 const waits = [];
 for (let i = 0; i < 7; i++) {
@@ -61,7 +61,8 @@ for (let i = 0; i < 7; i++) {
   waits.push((Date.parse(at.due) - Date.parse("2026-01-01")) / DAY);
 }
 assert.deepEqual(waits, [1, 3, 7, 16, 35, 90, 90]);
-assert.deepEqual(K.nextBox(at, false, "2026-01-01"), { box: 0, due: "2026-01-02" });
+assert.deepEqual(K.nextBox(at, false, "2026-01-01"), { box: 0, due: "2026-01-01" });
+assert.deepEqual(K.nextBox({ box: 0, due: "2026-01-01", day: "2026-01-01" }, true, "2026-01-01"), { box: 0, due: "2026-01-02" });
 X.setKanji("水", K.nextBox(null, true, "2026-12-30"), now);
 assert.deepEqual([X.kanjiDue("2026-12-30"), X.kanjiDue("2026-12-31"), X.kanjiLearned()], [0, 1, 1]);
 // Strokes: near enough is right, a finger's shake too; backwards, elsewhere, or a dot for a line isn't.

@@ -138,6 +138,26 @@ await test("offered beside lesson 1 (scriptFirst) only while nothing's taught an
   assert(!deck.teachesScript(other), "a deck without teaches taken for a script");
 });
 
+await test("missed letters come back in the session and the next one, before any new ones", async () => {
+  await progress.clearProgress();
+  const pack = deck.decksHere().find((p) => p.id === "kana-ja");
+  // Missed, they come back: shown again, then asked, and nothing new until they're learned; a miss comes back within the session too.
+  const say = (texts, outcome) => progress.record(texts.map((text) => ({ concept: deck.deckUnit("kana-ja", KANA.items.find((c) => c.text === text).id), lang: "ja", outcome, test: "pick", skill: "read" })));
+  assert(deck.deckSession("kana-ja").retries === true, "a missed letter doesn't come back before the end");
+  say([..."あいうえお"], "wrong");
+  const after = deck.deckSession("kana-ja");
+  assert([..."あいうえお"].every((text) => after.steps.some((s) => s.card?.text === text && s.game === "card" && s.first) && after.steps.some((s) => s.card?.text === text && s.game === "choose")), `missed letters gone: ${after.steps.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
+  assert(!after.steps.some((s) => s.meaning === "new"), "new letters while five are still missed");
+  assert(deck.deckOverview(pack).again === 5, `to learn: ${JSON.stringify(deck.deckOverview(pack))}`);
+  say([..."あいう"], "right");
+  say([..."あいう"], "right");
+  assert(!deck.deckSession("kana-ja").steps.some((s) => s.meaning === "new"), "new letters while two are still missed");
+  say([..."えお"], "right");
+  const later = deck.deckSession("kana-ja").steps;
+  assert(later.some((s) => s.card?.text === "え") && later.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text).join("") === "かきく", `five learned, two only once: ${later.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
+  return "five missed, five asked again, none new";
+});
+
 await test("the catalog says a pack teaches a script (catalogueEntry, packRefs), so Home can hold its link before the pack is here", async () => {
   const { catalogueEntry, packRefs } = await from("public/js/study/pack-format.js");
   const entry = catalogueEntry(KANA, "0123456789ab");

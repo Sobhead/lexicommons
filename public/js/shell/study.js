@@ -119,7 +119,7 @@ function studyHome(page) {
   // the first lesson's door, never instead of it.
   const letters = scriptFirst(study.firstTime)?.pack.id ?? null;
   const decks = decksHere()
-    .map((pack) => ({ pack, line: pack.id === letters ? `If ${learningName()}'s letters are new to you, start here` : deckLine(deckOverview(pack)) }))
+    .map((pack) => ({ pack, line: pack.id === letters && !deckOverview(pack).again ? `If ${learningName()}'s letters are new to you, start here` : deckLine(deckOverview(pack)) }))
     .sort((a, b) => (b.pack.id === letters) - (a.pack.id === letters));
   const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey()]);
   // The games follow what can play here themselves (quick-play.js); coming back, they look again.
