@@ -1,6 +1,6 @@
 // Reminders on this device (src/reminders.ts sends them): whether this browser can get them, turning them on (from a tap:
 // the permission prompt, then a Web Push subscription the server keeps), off, and the device's report. The report is
-// all the server ever learns: the 4 am days you studied (the last 14), your pauses, how many reviews are due today (on
+// all the server ever learns: the 4 am days you studied (the last 14), the XP left to today's goal, your pauses, how many reviews are due today (on
 // a comeback, today's share), the language's name, your time zone, and for the week's note three counts. Never what you
 // studied. With reminders off nothing is sent, and turning them off on your last device deletes what was kept.
 // On iPhone and iPad, Web Push works only in the app added to the Home Screen (iOS 16.4 and later): there, Settings
@@ -14,6 +14,7 @@ import { overview } from "./study/plan.js";
 import { learningName } from "./study/learning.js";
 import { onProgressChange } from "./study/progress.js";
 import { growth } from "./know/summary.js";
+import { onXpChange, xpNow } from "./study/xp.js";
 import { sampleOn } from "./study/sample-mode.js";
 
 const ON = "lx.reminders.on";
@@ -100,11 +101,13 @@ export function reportBody(now = Date.now()) {
     const points = growth({ now });
     words = Math.max(0, points.at(-1).n - (points.at(-8)?.n ?? 0));
   } catch {}
+  const xp = xpNow(now);
   return {
     device: deviceTag(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     studied,
     streak: s.days,
+    goal: { day: today, left: Math.max(0, xp.goal - xp.today) },
     pauses: pauses().map(({ from, to }) => ({ from, to })),
     due,
     lang: learningName(),
@@ -191,13 +194,19 @@ export function startReminders() {
   let timer = null;
   const soon = () => {
     clearTimeout(timer);
-    timer = setTimeout(report, 5000);
+    timer = setTimeout(() => ((timer = null), report()), 5000);
   };
   onDoneChange(soon);
   onProgressChange(soon);
+  onXpChange(soon);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       navigator.clearAppBadge?.().catch?.(() => {});
+      report();
+    } else if (timer) {
+      // Left before the 5 s were up: told now, or an hourly reminder comes for a goal already met.
+      clearTimeout(timer);
+      timer = null;
       report();
     }
   });

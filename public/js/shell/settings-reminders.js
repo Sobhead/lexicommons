@@ -67,7 +67,7 @@ export function remindersSettings(page, params = {}) {
     }
     if (!support.on) {
       body.replaceChildren(
-        ui.emptyState("One a day at most, at your time, and only on a day you haven't studied. Never a warning.", { pose: "idle" }),
+        ui.emptyState("From your time, one every hour until your daily goal is done. They get angrier.", { pose: "idle" }),
         ui.button("Turn on reminders", {
           variant: "go",
           block: true,
@@ -171,9 +171,9 @@ export function remindersSettings(page, params = {}) {
         }),
         wordsRow(
           "How reminders work",
-          "At most one study reminder and two notifications a day. Only on a day you haven't studied yet, never in a pause, and never twice.",
+          "From your time, one every hour until you close your daily goal ring. Each one is angrier than the last. None in a pause, and they stop after 7 days without an answer.",
           "Tie it to a moment in your day, like after dinner: habits grow from moments more than from clocks.",
-          "Nothing arrives in quiet hours. A study reminder that would is skipped; anything else waits until they end.",
+          "Nothing arrives in quiet hours. The hourly ones stop there until your time the next day; anything else waits until they end.",
         ),
         ui.listRow({
           title: "Turn off reminders on this device",
@@ -219,7 +219,7 @@ export function reminderStep({ bar, done, from = null }) {
   if (serverSendsKnown() === false) return null;
   answeredAsk();
   const title = el("h2", {}, "Want a reminder?");
-  const line = el("p", {}, support.needsHomeScreen ? "On iPhone and iPad, reminders come to Lexicommons on your Home Screen." : "One a day at most, only on a day you haven't studied yet.");
+  const line = el("p", {}, support.needsHomeScreen ? "On iPhone and iPad, reminders come to Lexicommons on your Home Screen." : "Every hour from this time, until your daily goal is done.");
   const head = el("div", { class: "lx-remind-head" }, title, line, ui.character({ size: 72, hidden: true }));
   const notNow = ui.button("Not now", { variant: "gray", size: "lg", onclick: () => done() });
   // The step's forward button sits where Done was. In a double tap on Done, the second tap lands on it a beat later: that's Done's, never a
@@ -263,7 +263,7 @@ export function reminderStep({ bar, done, from = null }) {
       if (time.value && time.value !== shown) await put("/api/reminders/settings", { ...(await api("/api/reminders")).settings, time: time.value });
       // On: the step says so where it asked (the time's row holding its place), and Done goes on.
       title.textContent = "Reminders are on";
-      line.textContent = `At ${time.value}. Change them in Settings → Reminders.`;
+      line.textContent = `From ${time.value}, every hour until your daily goal is done. Change them in Settings → Reminders.`;
       field.style.visibility = "hidden";
       bar(ui.button("Done", { variant: "white", size: "lg", onclick: () => done() }));
     } catch (error) {

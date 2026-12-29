@@ -65,7 +65,7 @@ assert.equal(S.streakOf({ things: eight, pauses: [{ from: "2026-10-08", to: "202
 assert.equal(S.dayLeft(new Date(2026, 9, 5, 22, 0).getTime()), 6 * 3_600_000);
 assert.equal(S.dayLeft(new Date(2026, 9, 5, 3, 30).getTime()), 30 * 60_000);
 
-// The last call: once, about an hour before quiet hours, after the day's reminder; none once today's studied, paused, or on the main site's copy.
+// One an hour from your time until quiet hours, until the day's goal is met, one of them the last call; none in a pause.
 const settings = R.readSettings({});
 const state = { ...R.EMPTY_STATE, studied: ["2026-10-03", "2026-10-04"], openedAt: 1 };
 const evening = (from, { pushy = true, to = 24 * 4 } = {}) => {
@@ -82,9 +82,53 @@ const evening = (from, { pushy = true, to = 24 * 4 } = {}) => {
   }
   return sent;
 };
-assert.deepEqual(evening(state), ["19:00 Time for your language 🙂", "20:15 Your 2-day streak dies tonight 💀"]);
+const day5 = (left) => ({ ...state, goal: { day: "2026-10-05", left } });
+assert.deepEqual(evening(state), ["19:00 Time for your language 🙂", "20:00 Still waiting 👀", "21:00 Your 2-day streak dies tonight 💀"]);
+assert.equal(evening(day5(60)).length, 3);
+assert.deepEqual(evening(day5(0)), []);
+// Studied, but the goal not met: still one an hour, and nothing about the streak, which is safe.
+assert.deepEqual(evening({ ...day5(60), studied: [...state.studied, "2026-10-05"] }).map((m) => m.slice(0, 5)), ["19:00", "20:00", "21:00"]);
+assert.ok(!evening({ ...day5(60), studied: [...state.studied, "2026-10-05"] }).some((m) => m.includes("streak")));
+// Yesterday's goal met says nothing about today's.
+assert.equal(evening({ ...state, goal: { day: "2026-10-04", left: 0 } }).length, 3);
+// A device that never said a goal goes by having studied.
 assert.deepEqual(evening({ ...state, studied: [...state.studied, "2026-10-05"] }), []);
 assert.deepEqual(evening({ ...state, pauses: [{ from: "2026-10-05", to: "2026-10-05" }] }), []);
 assert.equal(evening(state, { pushy: false }).length, 1);
-assert.equal(evening({ ...state, studied: ["2026-10-04"] }).length, 1);
+// From noon it's one an hour to 21:00, never the same one twice running; a cron some seconds early or late keeps the hour.
+for (const jitter of [0, 1]) {
+  let s = { ...day5(60), studied: [] };
+  const titles = [];
+  const hours = [];
+  for (let i = 0, look = 0; i < 24 * 4; i++) {
+    const now = Date.parse("2026-10-05T06:00:00Z") + i * 15 * 60_000 + (jitter ? ((i * 7) % 40) * 1000 : 0);
+    if (now < look) continue;
+    const out = R.decide(R.readSettings({ time: "12:00" }), s, [], now, true);
+    s = out.state;
+    look = out.nextAt;
+    for (const m of out.messages) (titles.push(m.title), hours.push(new Date(now).getUTCHours()), assert.ok(m.body.endsWith("60 XP to go.")));
+  }
+  assert.deepEqual(hours, [12, 13, 14, 15, 16, 17, 18, 19, 20, 21]);
+  assert.ok(titles.every((title, n) => title !== titles[n - 1]));
+}
+// Seven days without an answer: angrier each day, a goodbye last, then nothing until you study.
+{
+  let s = { ...state, studied: [] };
+  const byDay = {};
+  let final = "";
+  for (let i = 0, look = 0; i < 10 * 24 * 4; i++) {
+    const now = Date.parse("2026-10-05T06:00:00Z") + i * 15 * 60_000;
+    if (now < look) continue;
+    const out = R.decide(settings, s, [], now, true);
+    s = out.state;
+    look = out.nextAt;
+    for (const m of out.messages) ((byDay[new Date(now).toISOString().slice(0, 10)] ??= []).push(m.title), (final = m.title));
+  }
+  assert.deepEqual(Object.values(byDay).map((d) => d.length), [3, 3, 3, 3, 3, 3, 3]);
+  assert.equal(final, "FINE. 💀");
+}
+// What a device reports of its goal is taken only as what it should be.
+const told = (goal) => R.applyReport(R.EMPTY_STATE, { goal }, "00000000", 1).goal;
+assert.deepEqual(told({ day: "2026-10-05", left: 40 }), { day: "2026-10-05", left: 40 });
+for (const bad of [null, "x", { day: "x", left: 1 }, { day: "2026-10-05", left: -1 }, { day: "2026-10-05", left: "0" }]) assert.equal(told(bad), undefined);
 console.log("test-xp: all passed");

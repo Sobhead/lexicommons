@@ -9,6 +9,9 @@
 //     other day; after 7 they stop, with no goodbye. Studying, or opening the app, turns them back on.
 //   - The words say what's waiting, never what's at stake: no losses, countdowns, "last chance" or the streak as a threat.
 //     The wording rotates (repeating yesterday's does worse: Yancey & Settles, KDD 2020).
+// A copy with PUSHY_REMINDERS breaks the first of these on purpose, as its owner asked: from your time until quiet hours, one an hour until the
+// day's XP goal is met (dailyDone), sassier each time, outside the cap, which then counts only the other notes. Quiet hours, pauses and the
+// stop after 7 days unanswered hold there too.
 // The server never sees what you study: a device reports only the days it studied (4 am days), your pauses, how many
 // reviews are due, its time zone, and (for the week's note) three counts. Turning reminders off deletes all of it.
 // The cron (wrangler.jsonc, every 15 minutes) looks only at accounts whose next_at has come.
@@ -21,6 +24,8 @@ export type Settings = typeof DEFAULTS;
 export type State = {
   tz: string;
   streak?: number; // days in a row, as the device counts them
+  goal?: { day: string; left: number }; // the daily goal: XP still to win on that day (0: met), as the device reported it
+  nags?: { day: string; n: number }; // study reminders sent on that day (PUSHY_REMINDERS)
   lastCall?: string; // the day the last call about a streak went (PUSHY_REMINDERS)
   studied: string[]; // day keys (4 am days) the device says you studied, the last 14
   pauses: { from: string; to: string }[];
@@ -48,6 +53,8 @@ export function runOf(state: State, today: string) {
   // The device reports 14 days at most, and the whole streak beside them.
   return days >= 13 ? Math.max(days, state.streak ?? 0) : days;
 }
+/** A copy with PUSHY_REMINDERS: whether the day's goal is met. A device that never reported one goes by having studied. */
+const dailyDone = (s: State, today: string) => (s.goal ? s.goal.day === today && s.goal.left === 0 : s.studied.includes(today));
 /** When the evening's last call goes: an hour and a quarter before quiet hours. */
 const LAST_CALL = 75;
 const lastCallAt = (s: Settings) => toMinutes(s.quietFrom) - LAST_CALL;
@@ -136,6 +143,8 @@ export function applyReport(state: State, input: unknown, device: string, now: n
   if (validZone(o.tz)) next.tz = o.tz;
   if (Array.isArray(o.studied)) next.studied = [...new Set(o.studied.filter((d): d is string => typeof d === "string" && DAY_KEY.test(d)))].sort().slice(-14);
   if (Number.isInteger(o.streak) && (o.streak as number) >= 0 && (o.streak as number) < 100_000) next.streak = o.streak as number;
+  const g = o.goal as Record<string, unknown> | null | undefined;
+  if (g && typeof g === "object" && typeof g.day === "string" && DAY_KEY.test(g.day) && Number.isInteger(g.left) && (g.left as number) >= 0 && (g.left as number) < 100_000) next.goal = { day: g.day, left: g.left as number };
   if (Array.isArray(o.pauses)) next.pauses = o.pauses.map(pauseOf).filter((p): p is { from: string; to: string } => p !== null).slice(0, 20);
   if (Number.isInteger(o.due) && (o.due as number) >= 0 && (o.due as number) < 100_000) next.due = o.due as number;
   const lang = text(o.lang, 40);
@@ -175,20 +184,28 @@ export function reminderWords(state: State, settings: Settings, today: string) {
 export type Message = { kind: "daily" | "ai" | "community" | "week" | "admin"; title: string; body: string; url: string; topic: string; ttl: number; urgency: "low" | "normal" | "high" };
 export type Queued = { id: string; kind: "ai" | "community"; title: string; body: string; url: string; at: number };
 
-/** A copy that asked for it (PUSHY_REMINDERS): each day missed in a row, the reminder gets sassier. The 7th is the last. */
-export function pushyWords(state: State) {
+/**
+ * A copy that asked for it (PUSHY_REMINDERS): the reminder gets sassier with each one today and each day missed in a row, then goes round the
+ * angriest. last: the very last before they stop. left: XP still to win today, when the device has said.
+ */
+export function pushyWords(state: State, { sent = 0, last = false, left = null as number | null } = {}) {
   const lang = state.lang || "your language";
+  if (last) return { title: "FINE. 💀", body: "This is my last message. You know where to find me." };
   const levels: [string, string][] = [
     [`Time for ${lang} 🙂`, "Five minutes. You've got this."],
-    ["Hey. You missed yesterday 👀", `Your ${lang} words noticed.`],
-    ["Two days now? 😐", "You had time to read this. So you have time for one lesson."],
+    ["Still waiting 👀", `Your ${lang} words noticed.`],
+    ["Nothing? Really? 😐", "You had time to read this. So you have time for one lesson."],
     ["Oh, so we're doing this 😤", "Your phone gets more attention than I do. Open the app."],
     [`Do you even WANT to learn ${lang}? 😠`, "One. Lesson. That's all I'm asking."],
     ["I'M NOT MAD 😡", "I am extremely mad. Lesson. Now."],
-    ["FINE. 💀", "This is my last message. You know where to find me."],
+    ["Me again. 🙃", "I can do this every hour. Can you?"],
+    ["LESSON. NOW. 🔪", "I've stopped asking nicely."],
+    ["You're ignoring me 😭", "I saw you swipe the last one away."],
   ];
-  const [title, body] = levels[Math.min(state.ignored, levels.length - 1)]!;
-  return { title, body };
+  const angry = 4; // where it goes round from, once it has been through them all
+  const level = state.ignored + sent;
+  const [title, body] = levels[level < levels.length ? level : angry + ((level - angry) % (levels.length - angry))]!;
+  return { title, body: left ? `${body} ${left} XP to go.` : body };
 }
 
 /**
@@ -216,6 +233,7 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
   const time = toMinutes(settings.time);
   const lastGap = s.lastReminder ? dayNumber(today) - dayNumber(s.lastReminder) : Infinity;
   const due =
+    !pushy &&
     settings.daily &&
     !paused &&
     !s.studied.includes(today) &&
@@ -224,21 +242,27 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
     z.minutes < time + 3 * 60 && // a reminder late by hours (the phone off, the cron behind) isn't sent
     !quiet &&
     s.ignored < STOP_AFTER &&
-    (pushy || s.ignored < BACK_OFF || lastGap >= 2) &&
+    (s.ignored < BACK_OFF || lastGap >= 2) &&
     room();
   if (due) {
-    const words = pushy ? pushyWords(s) : reminderWords(s, settings, today);
+    const words = reminderWords(s, settings, today);
     messages.push({ kind: "daily", ...words, url: "/app/#study/session/day?from=push", topic: "daily", ttl: 3 * 3600, urgency: "normal" });
     s = { ...s, lastReminder: today, lastReminderAt: now, sentCount: s.sentCount + 1 };
   }
 
-  // A pushy copy's last call: a streak of 2 days or more that today hasn't kept, an hour or so before quiet hours; an hour at least after the
-  // day's reminder.
-  const run = pushy ? runOf(s, today) : 0;
-  const call = lastCallAt(settings);
-  if (settings.daily && run >= 2 && !paused && !quiet && !s.studied.includes(today) && s.lastCall !== today && z.minutes >= call && z.minutes < call + LAST_CALL && now - s.lastReminderAt >= HOUR && room()) {
-    messages.push({ kind: "daily", title: `Your ${run}-day streak dies tonight 💀`, body: "One lesson saves it. Clock's ticking.", url: "/app/#study/session/day?from=push", topic: "streak", ttl: 3 * 3600, urgency: "high" });
-    s = { ...s, lastCall: today, sentCount: s.sentCount + 1 };
+  // A pushy copy: one an hour from your time until quiet hours, until the day's goal is met. In the evening's last stretch, one of them says a
+  // streak of 2 days or more that today hasn't kept is about to end.
+  if (pushy && nagging(settings, s, today, z.minutes) && !quiet && now - s.lastReminderAt >= NAG_GAP) {
+    const sent = s.nags?.day === today ? s.nags.n : 0;
+    const run = runOf(s, today);
+    const call = run >= 2 && !s.studied.includes(today) && s.lastCall !== today && z.minutes >= lastCallAt(settings);
+    const last = s.ignored === STOP_AFTER - 1 && (z.minutes + 60 >= 24 * 60 || inQuiet(z.minutes + 60, settings));
+    const words = call
+      ? { title: `Your ${run}-day streak dies tonight 💀`, body: "One lesson saves it. Clock's ticking." }
+      : pushyWords(s, { sent, last, left: s.goal?.day === today ? s.goal.left : null });
+    // Gone by the next one, so a phone that was off gets one, not a pile.
+    messages.push({ kind: "daily", ...words, url: "/app/#study/session/day?from=push", topic: "daily", ttl: 55 * 60, urgency: "high" });
+    s = { ...s, lastReminder: today, lastReminderAt: now, nags: { day: today, n: sent + 1 }, ...(call ? { lastCall: today } : {}) };
   }
 
   // 2. Notes (your AI finished something, community): off → dropped; quiet → wait; one an hour, batched.
@@ -274,6 +298,12 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
   return { messages, state: s, done, nextAt };
 }
 
+/** Between a pushy copy's reminders: an hour, less a little, so a cron a few seconds early doesn't push one back a quarter of an hour. */
+const NAG_GAP = HOUR - 5 * MINUTE;
+/** Whether a pushy copy's hourly reminders are on now, quiet hours aside. */
+const nagging = (settings: Settings, s: State, today: string, minutes: number) =>
+  settings.daily && s.ignored < STOP_AFTER && minutes >= toMinutes(settings.time) && !dailyDone(s, today) && !s.pauses.some((p) => p.from <= today && today <= p.to);
+
 // The next moment worth a look: the reminder time today or tomorrow (local), or Sunday 6 pm for the week's note.
 function nextLook(settings: Settings, s: State, now: number, tz: string, pushy: boolean) {
   const z = zoned(now, tz);
@@ -282,12 +312,7 @@ function nextLook(settings: Settings, s: State, now: number, tz: string, pushy: 
   if (settings.daily) {
     const t = toMinutes(settings.time);
     candidates.push(at(t > z.minutes ? t - z.minutes : t + 24 * 60 - z.minutes));
-    if (pushy) {
-      // The last call, and once more inside its hour (the day's reminder may have gone just before it).
-      const call = lastCallAt(settings);
-      if (call > z.minutes) candidates.push(at(call - z.minutes));
-      else if (z.minutes < call + LAST_CALL && s.lastCall !== dayIn(now, tz)) candidates.push(now + TICK);
-    }
+    if (pushy && !inQuiet(z.minutes, settings) && nagging(settings, s, dayIn(now, tz), z.minutes)) candidates.push(Math.max(now + TICK, s.lastReminderAt + NAG_GAP));
   }
   if (settings.week) {
     const minutesToSunday6 = (((7 - z.weekday) % 7) * 24 * 60 + 18 * 60 - z.minutes + 7 * 24 * 60) % (7 * 24 * 60);

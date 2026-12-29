@@ -1,22 +1,22 @@
 // Service worker: keeps the app shell available offline. Pages that change who you are or what you can reach
 // (sign-in, consent, the gate, every API, MCP, uploads) always go to the network and are never cached.
 
-const VERSION = "shell-758";
+const VERSION = "shell-759";
 // The whole app shell, so it works offline straight after install. Bump VERSION (and the ?v= in app/index.html)
 // whenever these change.
 const SHELL = [
   "/app/",
-  "/js/lx/theme-boot.js?v=758",
-  "/css/lx/tokens.css?v=758",
+  "/js/lx/theme-boot.js?v=759",
+  "/css/lx/tokens.css?v=759",
   "/css/lx/art.css",
-  "/css/lx/base.css?v=758",
-  "/css/lx/components.css?v=758",
-  "/css/lx/presets.css?v=758",
-  "/css/lx/appearance.css?v=758",
-  "/css/shell.css?v=758",
-  "/css/lx/settings-wide.css?v=758",
-  "/css/splash.css?v=758",
-  "/js/shell/main.js?v=758",
+  "/css/lx/base.css?v=759",
+  "/css/lx/components.css?v=759",
+  "/css/lx/presets.css?v=759",
+  "/css/lx/appearance.css?v=759",
+  "/css/shell.css?v=759",
+  "/css/lx/settings-wide.css?v=759",
+  "/css/splash.css?v=759",
+  "/js/shell/main.js?v=759",
   "/js/shell/api.js",
   "/js/shell/route.js",
   "/js/lx/i18n.js",
@@ -558,15 +558,15 @@ const SHELL = [
   "/js/practice/store.js",
   "/js/practice/learner.js",
   "/js/practice/ui.js",
-  "/css/lx/practice.css?v=758",
-  "/css/lx/reader.css?v=758",
-  "/css/lx/know.css?v=758",
-  "/css/lx/translate.css?v=758",
-  "/css/lx/explore.css?v=758",
-  "/css/lx/read.css?v=758",
-  "/css/lx/redesign.css?v=758",
-  "/css/lx/study-screens.css?v=758",
-  "/css/lx/path-page.css?v=758",
+  "/css/lx/practice.css?v=759",
+  "/css/lx/reader.css?v=759",
+  "/css/lx/know.css?v=759",
+  "/css/lx/translate.css?v=759",
+  "/css/lx/explore.css?v=759",
+  "/css/lx/read.css?v=759",
+  "/css/lx/redesign.css?v=759",
+  "/css/lx/study-screens.css?v=759",
+  "/css/lx/path-page.css?v=759",
   "/js/read/store.js",
   "/js/read/highlights.js",
   "/js/read/search.js",
@@ -822,6 +822,7 @@ const appUrl = (value) => {
 // Every push shows a notification (Safari ends a subscription whose pushes don't). The message is Declarative Web
 // Push's JSON ({ web_push: 8030, notification: { title, body, navigate, … } }): newer Safari shows it itself, every
 // other browser hands it here. The app icon's badge counts the notifications not yet opened.
+// A study reminder takes the last one's place, and still sounds: an hourly one never piles up.
 self.addEventListener("push", (event) => {
   let n = {};
   try {
@@ -831,7 +832,7 @@ self.addEventListener("push", (event) => {
   const body = typeof n.body === "string" ? n.body.slice(0, 200) : "";
   event.waitUntil(
     self.registration
-      .showNotification(title, { body, lang: "en", dir: "ltr", icon: "/icons/icon-192.png", data: { url: appUrl(n.navigate) } })
+      .showNotification(title, { body, lang: "en", dir: "ltr", icon: "/icons/icon-192.png", data: { url: appUrl(n.navigate) }, ...(String(n.navigate).includes("from=push") ? { tag: "daily", renotify: true } : {}) })
       .then(() => self.registration.getNotifications())
       .then((shown) => self.navigator.setAppBadge?.(shown.length))
       .catch(() => {}),
