@@ -4,6 +4,9 @@
 //   chest:<id>  what a chest held: { at, day, win: "xp" | "boost" | "theme", what: XP, minutes, or a theme's id }
 //   buy:<id>    something bought (study/shop.js): { at, day, what, cost }, a bet's daily goal with it
 //   table:<day>:<device>  the blackjack table that day on one device (study/table.js): { at, day, hands, bet, pay }, coins staked and paid back
+//   boss:<monday>  the week's boss beaten: { at, day, what } (what: the outfit it left, or "" once you have them all; study/trial.js)
+//   star:<language>:<unit>  a unit's gold star: { at, day }
+//   kanji:<it>  where a kanji stands: { at, day, box, due } (study/kanji.js)
 //   goal        the daily goal you chose: { at, xp }
 //   wear        what Tinta wears: { at, what } ("" for nothing)
 // Coins are worked out from these, never kept: one for every XP ever won, less what was bought, with what the table and bets paid.
@@ -12,12 +15,16 @@
 import { dayKey, isDayKey } from "../know/streak.js";
 import { deviceTag, registerSync } from "../sync.js";
 import { wearOutfit } from "../character/outfits.js";
+import { BOSS, BOSSES, STAR, mondayOf } from "./trial.js";
+import { BOXES, isDue } from "./kanji.js";
 import { BET, CHEST, FREEZE, OUTFITS, PRICES, betNow, rankOf, rollBought } from "./shop.js";
 import { SECRET_THEMES } from "../lx/theme-presets.js";
 import { sampleKey } from "./sample-mode.js";
 
 export const RIGHT_XP = 10;
+export const RECALL_XP = 20; // typed, said or written from memory, not picked from what's there
 export const HINT_XP = 5;
+export const DUE_XP = 5; // on top, for something it was time to bring back
 export const FINISH_XP = 20;
 export const COMBO_SHOWS = 3; // in a row before it's said
 export const COMBO_MOST = 10; // XP a combo adds to an answer, at most
@@ -33,10 +40,13 @@ const CHEST_CHANCE = 0.25;
 const CHEST_ANSWERS = 5; // answers a session needs before it can hold one
 const DAY_XP_MOST = 1_000_000;
 
-/** What an answer wins: outcome "right" | "hint" | "wrong", combo the right answers in a row with this one. */
-export function xpFor(outcome, combo, { double = false } = {}) {
+/**
+ * What an answer wins: outcome "right" | "hint" | "wrong", combo the right answers in a row with this one. recall: it came from memory (typed,
+ * said, written), so it's worth double a tap; due: it was time to bring it back.
+ */
+export function xpFor(outcome, combo, { double = false, recall = false, due = false } = {}) {
   if (outcome === "wrong") return 0;
-  const xp = (outcome === "hint" ? HINT_XP : RIGHT_XP) + Math.min(COMBO_MOST, Math.max(0, combo - 1));
+  const xp = (outcome === "hint" ? HINT_XP : recall ? RECALL_XP : RIGHT_XP) + (due && outcome === "right" ? DUE_XP : 0) + Math.min(COMBO_MOST, Math.max(0, combo - 1));
   return double ? xp * 2 : xp;
 }
 
@@ -143,6 +153,8 @@ export function coinsNow(now = Date.now()) {
   for (const [key, thing] of Object.entries(kept.things)) {
     if (key.startsWith("buy:")) coins -= thing.cost;
     else if (key.startsWith("table:")) coins += thing.pay - thing.bet;
+    else if (key.startsWith("boss:")) coins += BOSS.pays;
+    else if (key.startsWith("star:")) coins += STAR.pays;
     else coins += thing.win === "coins" ? thing.what : worth(thing);
   }
   const bets = bought(BET.what);
@@ -155,7 +167,9 @@ export function coinsNow(now = Date.now()) {
 /** The days streak freezes were bought on, first first (know/streak.js uses them up). */
 export const freezeDays = () => bought(FREEZE.what).map((thing) => thing.day).sort();
 /** What's yours of the shop's outfits and themes: "outfit:<id>", "theme:<id>". */
-export const owned = (what) => bought(what).length > 0;
+export const owned = (what) => bought(what).length > 0 || (what.startsWith("outfit:") && wonOutfits().includes(what.slice(7)));
+/** The outfits bosses left behind, by id. */
+export const wonOutfits = () => [...new Set(Object.entries(kept.things).filter(([key, thing]) => key.startsWith("boss:") && thing.what).map(([, thing]) => thing.what))];
 export const ownedThemes = () => [...PRICES.keys()].filter((what) => what.startsWith("theme:") && owned(what)).map((what) => what.slice(6));
 export const wearing = () => kept.wear?.what || null;
 
@@ -179,6 +193,49 @@ export function buy(what) {
 export function wear(id) {
   if (id && !owned(`outfit:${id}`)) return;
   kept.wear = { at: Date.now(), what: id ?? "" };
+  save();
+}
+
+// ---------- bosses, stars and kanji (study/trial.js, study/kanji.js) ----------
+
+/** Whether this week's boss is beaten. */
+export const bossBeaten = (now = Date.now()) => Boolean(kept.things[`boss:${mondayOf(dayKey(now))}`]);
+/** This week's boss beaten: its coins, and the outfit it wore when it's new (Tinta puts it on). Returns { coins, outfit } or null when it was already. */
+export function beatBoss(id, now = Date.now()) {
+  const key = `boss:${mondayOf(dayKey(now))}`;
+  if (kept.things[key]) return null;
+  const outfit = BOSSES.some((boss) => boss.id === id) && !wonOutfits().includes(id) ? id : "";
+  kept.things[key] = { at: now, day: dayKey(now), what: outfit };
+  if (outfit) kept.wear = { at: now, what: outfit };
+  save();
+  return { coins: BOSS.pays, outfit: outfit || null };
+}
+export const hasStar = (lang, unit) => Boolean(kept.things[`star:${lang}:${unit}`]);
+/** A unit's gold star, once. Returns { coins } or null when it's had. */
+export function giveStar(lang, unit, now = Date.now()) {
+  const key = `star:${lang}:${unit}`;
+  if (!THING.test(key) || kept.things[key]) return null;
+  kept.things[key] = { at: now, day: dayKey(now) };
+  save();
+  return { coins: STAR.pays };
+}
+/** How many gold stars a language has. */
+export const stars = (lang) => Object.keys(kept.things).filter((key) => key.startsWith(`star:${lang}:`)).length;
+const kanjiKept = () => Object.entries(kept.things).filter(([key]) => key.startsWith("kanji:"));
+/** How many kanji you've learned at all, and how many are due by a day. */
+export const kanjiLearned = () => kanjiKept().length;
+export const kanjiDue = (today) => kanjiKept().filter(([, one]) => isDue(one, today)).length;
+/** XP won outside a session (hands-free listening). */
+export function bankXp(xp) {
+  add("xp", { xp: Math.round(xp) });
+  save();
+}
+/** Where a kanji stands: { box, due }, or null when it's new. */
+export const kanjiAt = (k) => kept.things[`kanji:${k}`] ?? null;
+export function setKanji(k, { box, due }, now = Date.now()) {
+  const key = `kanji:${k}`;
+  if (!THING.test(key)) return;
+  kept.things[key] = { at: Math.max(now, (kept.things[key]?.at ?? 0) + 1), day: dayKey(now), box, due };
   save();
 }
 
@@ -214,11 +271,11 @@ export function xpRun() {
   let banked = false;
   return {
     /** Returns { xp, combo }: what this answer won, and how many are right in a row now. */
-    answer(outcome) {
+    answer(outcome, { recall = false, due = false } = {}) {
       answers++;
       combo = outcome === "wrong" ? 0 : combo + 1;
       best = Math.max(best, combo);
-      const xp = xpFor(outcome, combo, { double: Boolean(boostUntil()) });
+      const xp = xpFor(outcome, combo, { double: Boolean(boostUntil()), recall, due });
       earned += xp;
       return { xp, combo };
     },
@@ -248,7 +305,7 @@ export function xpRun() {
 
 // ---------- on your other devices (sync.js) ----------
 
-const THING = /^(?:(xp|chest|buy):[0-9a-f]{16}|(table):\d{4}-\d{2}-\d{2}:[0-9a-f]{8})$/;
+const THING = /^(?:(xp|chest|buy):[0-9a-f]{16}|(table):\d{4}-\d{2}-\d{2}:[0-9a-f]{8}|(boss):\d{4}-\d{2}-\d{2}|(star):[a-z]{2,3}:[a-z0-9/-]{1,80}|(kanji):\p{Script=Han})$/u;
 const whole = (n, most) => Number.isInteger(n) && n > 0 && n <= most;
 const only = (value, fields) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).sort().join() === fields;
 
@@ -257,12 +314,15 @@ export function checkXpRecord(record, key) {
   if (!record || record.gone || !Number.isFinite(record.at) || record.at <= 0 || record.at > 8.64e15) return false;
   const v = record.value;
   if (key === "goal") return only(v, "xp") && GOALS.some((goal) => goal.xp === v.xp);
-  if (key === "wear") return only(v, "what") && (v.what === "" || OUTFITS.some((outfit) => outfit.id === v.what));
+  if (key === "wear") return only(v, "what") && (v.what === "" || [...OUTFITS, ...BOSSES].some((outfit) => outfit.id === v.what));
   const named = THING.exec(String(key));
-  const kind = named?.[1] ?? named?.[2];
+  const kind = named?.slice(1).find(Boolean);
   if (!kind || !isDayKey(v?.day)) return false;
   if (kind === "xp") return only(v, "day,xp") && whole(v.xp, DAY_XP_MOST);
   if (kind === "buy") return PRICES.get(v.what) === v.cost && (v.what === BET.what ? only(v, "cost,day,goal,what") && GOALS.some((goal) => goal.xp === v.goal) : only(v, "cost,day,what"));
+  if (kind === "boss") return only(v, "day,what") && mondayOf(key.slice(5)) === key.slice(5) && mondayOf(v.day) === key.slice(5) && (v.what === "" || BOSSES.some((boss) => boss.id === v.what));
+  if (kind === "star") return only(v, "day");
+  if (kind === "kanji") return only(v, "box,day,due") && Number.isInteger(v.box) && v.box >= 0 && v.box < BOXES.length && isDayKey(v.due);
   if (kind === "table") return only(v, "bet,day,hands,pay") && key.startsWith(`table:${v.day}:`) && [v.hands, v.bet, v.pay].every((n) => n === 0 || whole(n, 1_000_000));
   if (!only(v, "day,what,win")) return false;
   if (v.win === "coins") return whole(v.what, 600);

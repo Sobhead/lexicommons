@@ -9,6 +9,7 @@ import { play } from "../lx/sound.js";
 import { outfitSvg } from "../character/outfit-art.js";
 import { readInk } from "../character/ink.js";
 import { streakNow } from "./done.js";
+import { BOSSES } from "./trial.js";
 import { BET, CHEST, FREEZE, OUTFITS, RANKS, THEME_COST } from "./shop.js";
 import { betStands, buy, onXpChange, owned, wear, wearing, xpNow } from "./xp.js";
 import { chestNode, coin } from "./xp-ui.js";
@@ -118,6 +119,18 @@ export function shopPage(page) {
           outfitArt(one.id, 96),
           el("span", { class: "lx-shop-name" }, one.name),
           mine ? el("span", { class: "lx-shop-state" }, wearsIt ? "Wearing ✓" : "Put on") : price(one.cost),
+        );
+      }),
+      // What bosses leave behind (study/trial.js): never sold, so an unwon one goes to the fight.
+      ...BOSSES.map((one) => {
+        const mine = owned(`outfit:${one.id}`);
+        const wearsIt = worn === one.id;
+        return el(
+          "button",
+          { type: "button", class: "lx-shop-item", "data-mine": mine ? "" : undefined, "aria-pressed": mine ? String(wearsIt) : undefined, onclick: () => (mine ? wear(wearsIt ? null : one.id) : (location.hash = "#study/session/boss")) },
+          outfitArt(one.id, 96),
+          el("span", { class: "lx-shop-name" }, one.outfit),
+          el("span", { class: "lx-shop-state" }, mine ? (wearsIt ? "Wearing ✓" : "Put on") : "Beat the boss"),
         );
       }),
     );

@@ -45,6 +45,7 @@ import { SKILLS, dueAtOf, recallAt } from "./scheduler.js";
 import { indexed, stateOf, wordEntries, wordEntry, wordIndexVersion } from "../know/word-index.js";
 import { DAY_STARTS, dayKey, dayNumber } from "../know/streak.js";
 import { LENGTHS, WAYS, getStudySettings } from "./settings.js";
+import { BOSS, QUESTIONS, STAR, mostMissed } from "./trial.js";
 import { rankOf } from "./frequency.js";
 import { learningFromName, learningName } from "./learning.js";
 import { canMatchCard, deckInstead, deckSession, plainOfDay, plainShare, plainSteps } from "./deck.js";
@@ -1333,6 +1334,74 @@ function nextLesson(ctx, lessons) {
   return null;
 }
 
+// ---------- boss fights and prove-it tests (study/trial.js) ----------
+
+// The things a boss is made of, as the pool has them: the most missed of the last 60 days, then what you know least.
+function bossWords(ctx, now) {
+  const pool = new Map(practicePool(ctx).map((entry) => [entry.thing.unit, entry]));
+  const lang = contentLanguage();
+  const missed = mostMissed(evidenceSince(now - 60 * 86_400_000).filter((row) => langOf(row) === lang), now).filter((unit) => pool.has(unit));
+  const weak = [...pool.keys()].sort((a, b) => ctx.st(a).level - ctx.st(b).level || ctx.st(a).lastAt - ctx.st(b).lastAt);
+  return [...new Set([...missed, ...weak])].slice(0, QUESTIONS).map((unit) => pool.get(unit));
+}
+// The written path's units: { id, title, ready: every lesson done, words: what they taught (as the pool has it), items: their sentences' ids }.
+function testUnits(ctx) {
+  const finished = doneMarks();
+  const units = new Map();
+  for (const lesson of pathLessons()) {
+    if (lesson.worked || lesson.full || !lesson.unit) continue;
+    if (!units.has(lesson.unit.id)) units.set(lesson.unit.id, { id: lesson.unit.id, title: lesson.unit.title, lessons: 0, done: 0, things: new Set(), items: new Set() });
+    const unit = units.get(lesson.unit.id);
+    unit.lessons++;
+    if (lessonDone(lesson, ctx, finished)) unit.done++;
+    for (const thing of lesson.things) unit.things.add(thing.unit);
+    for (const id of lesson.items ?? []) unit.items.add(id);
+  }
+  return [...units.values()].map(({ things, ...unit }) => ({
+    ...unit,
+    ready: unit.done === unit.lessons,
+    get words() {
+      return practicePool(ctx).filter((entry) => things.has(entry.thing.unit));
+    },
+  }));
+}
+/** Sentences for hands-free listening (study/handsfree-ui.js): the ones you can read whole, least known first; with few of those, the first lessons'. */
+export function handsfreeItems(now = Date.now()) {
+  const ctx = readingContext(now);
+  const known = ctx.infos.filter((info) => ctx.newInAtMost(info, 0)).sort((a, b) => a.level - b.level || a.lastAt - b.lastAt).map((info) => info.item);
+  if (known.length >= 12) return known.slice(0, 200);
+  const first = pathLessons().filter((lesson) => !lesson.worked && !lesson.full).slice(0, 4).flatMap((lesson) => lesson.items ?? []);
+  const byId = new Map(ctx.infos.map((info) => [info.item.id, info.item]));
+  return [...new Set([...known, ...first.map((id) => byId.get(id)).filter(Boolean)])];
+}
+/** The units a test can be taken on, for the page that lists them: [{ id, title, lessons, done, ready }]. */
+export const unitTests = (now = Date.now()) => testUnits(readingContext(now)).map(({ id, title, lessons, done, ready }) => ({ id, title, lessons, done, ready }));
+/** How many words this week's boss is made of (none under BOSS.least). */
+export const bossSize = (now = Date.now()) => bossWords(readingContext(now), now).length;
+
+// A trial's questions, a different draw each time: each word by the ways in turn. "sentence": a sentence with it you can read, its missing word
+// typed from its sound (from its English where this device can't play it); with none, the word typed.
+function trialSteps(words, ctx, settings, now, ways, items = null) {
+  const random = seededRandom(`trial:${now}`);
+  const shuffled = (list) => list.map((one) => [random(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+  const pool = practicePool(ctx);
+  const used = new Set();
+  const sentences = shuffled(ctx.infos.filter((info) => info.item.gap && (!items || items.has(info.item.id)) && ctx.newInAtMost(info, 0) && targetOf(info.item) && ctx.known(targetOf(info.item))));
+  const sentenceOf = (unit) => {
+    const info = sentences.find((one) => !used.has(one.item.id) && one.units.includes(unit)) ?? (items ? sentences.find((one) => !used.has(one.item.id)) : null);
+    if (!info) return null;
+    used.add(info.item.id);
+    const kind = canPlay(["hear-gap"], info.item, settings) ? "hear-gap" : "type-gap";
+    return { kind, item: info.item, target: targetOf(info.item), skill: GAP_SKILL[kind], meaning: meaningOf(info) };
+  };
+  const picked = shuffled(words).slice(0, QUESTIONS);
+  return picked.map((entry, i) => {
+    const way = ways[i % ways.length];
+    const step = way === "sentence" ? sentenceOf(entry.thing.unit) : wordGameStep(way, entry, pool);
+    return step ?? wordGameStep("type-word", entry, pool);
+  }).filter(Boolean);
+}
+
 /** The games about one word or phrase by itself, in the turn Practice takes them: Tap the picture, Pick the word, Type the word, Say the word, Repeat the word. */
 const WORD_GAMES = ["see", "word", "type-word", "say-word", "repeat-word"];
 
@@ -2064,6 +2133,19 @@ function plannedSession(mode, arg, now) {
       .sort((a, b) => a.level - b.level || a.lastAt - b.lastAt)
       .slice(0, 8);
     return matching.length ? { title: pack.name, steps: onOneThing(matching, null) } : { title: pack.name, steps: [], empty: `Nothing from ${pack.name} to study yet.`, pose: "lounge" };
+  }
+  // A boss fight and a prove-it test (study/trial.js): no hints, three lives, asked by recall as far as this device can.
+  if (mode === "boss") {
+    const words = bossWords(ctx, now);
+    const steps = words.length < BOSS.least ? [] : trialSteps(words, ctx, settings, now, ["type-word", "sentence", "word"]);
+    return steps.length ? { title: "Boss fight", steps, trial: { boss: true } } : { title: "Boss fight", steps: [], empty: `No boss yet. It's made of your own mistakes, so learn ${BOSS.least} words first.`, pose: "lounge" };
+  }
+  if (mode === "test" && arg) {
+    const unit = testUnits(ctx).find((one) => one.id === arg);
+    const steps = unit?.ready ? trialSteps(unit.words, ctx, settings, now, ["type-word", "sentence"], unit.items) : [];
+    return steps.length >= STAR.least
+      ? { title: `Prove it: ${unit.title}`, steps, trial: { boss: false, unit: arg, title: unit.title } }
+      : { title: "Prove it", steps: [], empty: unit ? "Finish this unit's lessons first, then prove it." : "That unit isn't here.", pose: "lounge" };
   }
   if (mode === "topic" && TOPICS[arg]) {
     const matching = ctx.infos

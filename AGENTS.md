@@ -2910,7 +2910,12 @@ migrations/       D1 schema
   (`study/shop.js` rules, `study/shop-ui.js`, `#settings/shop`), streak freezes (`know/streak.js` freezes; reported to the server as pauses), blackjack with
   cards numbered in Japanese (`study/table.js`, `study/table-ui.js`, `#settings/table`: coins only, never money, and only hands that day's studying earned), and
   Tinta's outfits (`character/outfits.js`, `character/outfit-art.js`, drawn through `dressWith` in the rig's inkdrop.js, this copy's own addition: put it back
-  if the rig is ever exported again). `test-shop.mjs`.
+  if the rig is ever exported again). `test-shop.mjs`. Since 1.2, Study's Training doors (`study/training-ui.js`): boss fights and prove-it tests
+  (`study/trial.js` rules, plan.js modes "boss" and "test", drawn by session.js: no hints, three lives; a boss outfit is won, never sold), the kanji
+  trainer (`study/kanji.js`, `study/kanji-ui.js`, `#settings/kanji`; `public/kanji/ja.json`, strokes KanjiVG's, CC BY-SA 3.0, credited on the page),
+  hands-free (`study/handsfree-ui.js`; English recordings in `public/audio/en/`, named by the words: change a Japanese pack's English and it needs
+  its recording again), and the themed packs `path-ja-*` (after `path-ja` on the path, listed on `#settings/wordpacks`; a lesson uses only the words
+  of the lessons before it). An answer from memory pays double a tap, one that was due a little more (xp.js xpFor). `test-training.mjs`.
 - **The streak never pressures** (chosen 1 Nov 2026): no warning, countdown,
   loss count, purchase or sad character, anywhere. A day counts with one finished thing (study/done.js), starts at 4 am,
   and is held by an earned rest day, mending (two things the next day) or a pause; a break is day 1 again. Its rules

@@ -17,15 +17,17 @@ import { allEvidence, conceptState, meaningOf, readingHides, record as recordEvi
 import { allWrong, orderOutcome, patternOutcomes, slipBetween, slipOfResult, typedRight, wordOutcomes } from "./attribute.js";
 import { conceptKind } from "../lang/form-concepts.js";
 import { formNow, formsReady, notesNow, notesReady } from "./notes.js";
-import { MORE_LESSONS, GAMES, beforeFirstWords, planSession, setHearing, setRecorded, setWordHearing, setWordRecorded, slipInSteps, strayYouKnow, studyOverview } from "./plan.js";
+import { MORE_LESSONS, GAMES, beforeFirstWords, modeOf, planSession, setHearing, setRecorded, setWordHearing, setWordRecorded, slipInSteps, strayYouKnow, studyOverview } from "./plan.js";
 import { pathThing, taughtForm } from "./path.js";
 import { lessonsComing, onLessonsComing } from "./packs.js";
 import { getStudySettings } from "./settings.js";
 import { gamesSheet } from "./games-sheet.js";
 import * as voice from "./voice.js";
 import { play as playSound } from "../lx/sound.js";
-import { COMBO_SHOWS, xpRun } from "./xp.js";
-import { xpSummary } from "./xp-ui.js";
+import { COMBO_SHOWS, beatBoss, giveStar, wonOutfits, xpRun } from "./xp.js";
+import { bossFace, coin, xpSummary } from "./xp-ui.js";
+import { LIVES, bossOf, mondayOf, trialRun } from "./trial.js";
+import { dayKey } from "../know/streak.js";
 import { chooseEngine, loadingText, readyWhisper, speechApi, wakeSpeech } from "./speaking.js";
 import { typedResult, typedWord } from "./typed.js";
 import { asWritten as subjectsAsWritten, genderVariants, sameEnglishVariants, subjectVariants } from "./subjects.js";
@@ -51,6 +53,11 @@ import { deckStep } from "./deck-steps.js";
 import { cardRows, saidNoun, setLetterHearing, setSpeechHearing } from "./deck.js";
 import { keepNoteOnce, keepStorage } from "../shell/keep-here.js";
 import { bareChoice, gapMarks } from "./gap-marks.js";
+
+// The units a step asks about, to know whether it's time to bring any of them back.
+const stepUnits = (step) => (step.unit ? [step.unit] : step.target ? [`w:${step.target}`] : step.item ? sentenceUnits(step.item) : []);
+// Answered from memory (typed or said), not picked from what's on the screen: worth more (xp.js).
+const isRecall = (step) => ["type", "speak"].includes(modeOf(step.kind === "deck" ? step.game : step.kind));
 
 // The answer bar's quiet actions (Hint, I don't know, Can't speak now, Can't listen now): their words in a span of their own. They sit on
 // one line wherever they fit, else wrap with their lines alike (layActions); only a Hint wider than the whole row gives way (`gives`):
@@ -353,6 +360,9 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   const atStart = { streak: streakNow({ now: startedAt }), words: wordsKnown() };
   // XP, the combo and the chest (study/xp.js): not in a placement or a try-out.
   const game = plan.placement || tryOut ? null : xpRun();
+  // A boss fight or a prove-it test (study/trial.js): three lives, no hints; it ends as soon as it's won or lost.
+  const trial = plan.trial && !tryOut ? { ...plan.trial, run: trialRun(plan.steps.length) } : null;
+  const boss = trial?.boss ? bossOf(mondayOf(dayKey()), wonOutfits()) : null;
   const results = []; // per step: "right" | "wrong" | "upcoming"
   const touched = new Set();
   let index = 0;
@@ -372,7 +382,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   formsReady(contentLanguage()).catch(() => {});
 
   // (A placement's cross asks whether to stop there: stopPlacement.)
-  const sessionBar = ui.sessionBar({ onClose: () => (placing() ? stopPlacement() : end()), states: plan.steps.map(() => "upcoming"), step: "", onGames: plan.instead && !plan.placement ? () => gamesSheet({ current: wayOfStep(plan.steps[index]), onClose: gamesChanged }) : null });
+  const sessionBar = ui.sessionBar({ onClose: () => (placing() ? stopPlacement() : end()), states: plan.steps.map(() => "upcoming"), step: "", onGames: plan.instead && !plan.placement && !plan.trial ? () => gamesSheet({ current: wayOfStep(plan.steps[index]), onClose: gamesChanged }) : null });
   // See the idea again: in a lesson, once its idea has been met, every step after it (the planner marks them, step.idea) has the idea's
   // card a press away, the same sheet an answer opens. Nothing is graded and the step waits under it.
   const ideaButton = el("button", { type: "button", part: "session-idea", hidden: true, onclick: () => openIdea() }, symbol("theme-idea", { size: 22 }), el("span", {}, t("study.idea.again")));
@@ -380,8 +390,11 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   const activity = el("main", { part: "activity", "aria-live": "polite" });
   const bar = ui.answerBar();
   // (data-lesson: which lesson it is, for automated checks, as data-item says which sentence.)
-  const root = el("div", { part: "session", role: "dialog", "aria-label": plan.title, ...(plan.lesson ? { "data-lesson": plan.lesson.id } : {}), ...(plan.placement ? { "data-placement": "" } : {}) }, sessionBar, activity, bar);
+  const root = el("div", { part: "session", role: "dialog", "aria-label": plan.title, ...(plan.lesson ? { "data-lesson": plan.lesson.id } : {}), ...(plan.placement ? { "data-placement": "" } : {}), ...(plan.trial ? { "data-trial": plan.trial.boss ? "boss" : "test" } : {}) }, sessionBar, activity, bar);
   host.append(root);
+  // The week's boss, over its questions: who it is, in what it wears, and what it has to say for itself.
+  const bossStrip = boss ? el("div", { class: "lx-boss-strip" }, bossFace(boss, 52), el("p", {}, el("strong", {}, boss.name, " ", el("span", { lang: "ja" }, `${boss.ja} (${boss.kana})`)), el("span", {}, boss.says))) : null;
+  if (bossStrip) sessionBar.after(bossStrip);
   // Tinta on every question (places: studying), beside its instruction: it says each sentence as it plays, its eyes go
   // to what you touch, it reacts to your answer, and points at a hint's clues. One for the whole session, moved into
   // each step's prompt before the last step leaves (so the step's leaving picture never carries a copy).
@@ -403,6 +416,14 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       const { settled, most } = plan.placement.progress();
       ui.setProgress(sessionBar.lxProgress, Array.from({ length: Math.max(most, 1) }, (_, i) => (i < settled ? "right" : i === settled ? "current" : "upcoming")));
       sessionBar.lxCount.textContent = "Finding your level";
+      return;
+    }
+    // A trial's: how far it is to winning, and the lives left.
+    if (trial) {
+      const { need, hits, lives } = trial.run;
+      ui.setProgress(sessionBar.lxProgress, Array.from({ length: need }, (_, i) => (i < hits() ? "right" : i === hits() ? "current" : "upcoming")));
+      sessionBar.lxCount.textContent = `${"❤️".repeat(lives())}${"🤍".repeat(LIVES - lives())}`;
+      sessionBar.lxCount.setAttribute("aria-label", `${lives()} of ${LIVES} lives left`);
       return;
     }
     const states = plan.steps.map((_, i) => results[i] ?? (i === index ? "current" : "upcoming"));
@@ -910,12 +931,17 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     current.answered = true;
     // Right or wrong, at once: none for I don't know (as Tinta does nothing then), nor where the game has just sounded (Match's last pair).
     // What's said after the answer waits for it to pass (afterAnswerSound).
-    const won = game?.answer(outcome === "wrong" ? "wrong" : feedbackMeaning === "hint" ? "hint" : "right");
+    const step = plan.steps[index];
+    const won = game?.answer(outcome === "wrong" ? "wrong" : feedbackMeaning === "hint" ? "hint" : "right", { recall: isRecall(step), due: Boolean(current.due) && !step.again });
     // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish.
     const answerSound = () => (outcome === "wrong" ? playSound("wrong") : (won?.combo ?? 0) < 2 ? playSound("right") : won.combo % 10 === 0 ? playSound("match-last") : playSound("match", { step: won.combo }));
     current.answerClear = sound && !skipped ? answerSound().clear : null;
     if (won?.xp) title = `${title} +${won.xp} XP`;
     results[index] = outcome === "wrong" ? "wrong" : "right";
+    // A trial's over as soon as it's won or lost: what's left of it isn't asked.
+    if (trial?.run.answered(outcome !== "wrong")) plan.steps.length = index + 1;
+    if (bossStrip && outcome !== "wrong") motion.decorate(bossStrip.firstElementChild, [{ transform: "none" }, { transform: "translate(6px, -3px) rotate(14deg)", offset: 0.3 }, { transform: "translateX(-4px) rotate(-8deg)", offset: 0.6 }, { transform: "none" }], { duration: 360 });
+    if (trial && outcome === "wrong") motion.decorate(sessionBar.lxCount, [{ transform: "none" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 260 });
     // A lesson or a practice: what you missed comes back before the end, once more than it was missed, up to twice.
     const asked = plan.steps[index];
     if (outcome === "wrong" && plan.retries && (asked.tries ?? 0) < 2) plan.steps.push(stillPlayable({ ...asked, tries: (asked.tries ?? 0) + 1, again: true, isNew: false, news: undefined }));
@@ -1114,7 +1140,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   });
   function showMeaning(node) {
     // (In a placement a word's meaning would answer the question: nothing until it's answered, then as in a lesson.)
-    if (plan.placement && !current?.answered) return;
+    if ((plan.placement || plan.trial) && !current?.answered) return;
     const info = meaningOfWord(node.dataset.word ?? node.textContent, plan.steps[index]?.item, node.dataset.at === undefined ? null : Number(node.dataset.at));
     if (!info) return;
     // In a lesson, the sense it teaches.
@@ -1450,7 +1476,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     if (current.ordering) current.ordering.hint = { words: hint.querySelector("span[data-gives]"), long: hintWords, short: "Hint" };
     // The hint shows the language's order, so it's offered only where that's another order than the English.
     // (A placement asks what you can read: no hint, no words' meanings and no other way to ask it, only I don't know.)
-    const placing = Boolean(plan.placement);
+    const placing = Boolean(plan.placement || plan.trial);
     setBar(null, checkNow, el("div", { class: "lx-answer-actions" }, !placing && s.hint && kind !== "listen" && orderDiffers(item) ? hint : null, !placing && wordsShown ? wordsAction(item, wordsShown) : null, skip, !placing && (listening || current.playFirst) ? cantListen() : null));
   }
 
@@ -2395,7 +2421,8 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   function renderStep() {
     const step = plan.steps[index];
     current?.stopListening?.();
-    current = { answered: false };
+    // Whether it's time to bring this back (its answer is worth a little more then), read before the answer moves it on.
+    current = { answered: false, due: Boolean(game) && stepUnits(step).some((unit) => conceptState(unit).due) };
     closeMeaning();
     // The last step's sentence stops when you move on.
     voice.stopSpeaking();
@@ -2432,6 +2459,30 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     else summary();
   }
 
+  // How a trial ended, kept once: { title, node }. Won: the boss's coins and outfit, or the unit's gold star.
+  let verdict = null;
+  function trialVerdict() {
+    if (verdict) return verdict;
+    const won = trial.run.over() === "won";
+    const line = (text) => el("p", { class: "lx-muted" }, text);
+    const coins = (n) => el("p", { class: "lx-trial-coins" }, coin(), `+${n}`);
+    if (boss) {
+      const gift = won ? beatBoss(boss.id) : null;
+      const face = ui.character({ size: 96, hidden: true, state: won ? "heart" : "idle" });
+      verdict = {
+        title: won ? `You beat ${boss.name}` : `${boss.name} wins`,
+        node: el("div", { class: "lx-trial-end", "data-won": won ? "" : undefined }, won ? face : bossFace(boss, 96), ...(won ? [gift ? coins(gift.coins) : null, line(gift?.outfit ? `It dropped its ${boss.outfit.toLowerCase()}. It's yours, and Tinta's wearing it.` : gift ? "You have every boss outfit already. Take the coins." : "Already beaten this week, so this one was for fun.")] : [line("The words you missed are in Practice now. Come back and try again, as often as you like.")]).filter(Boolean)),
+      };
+    } else {
+      const gift = won ? giveStar(contentLanguage(), trial.unit) : null;
+      verdict = {
+        title: won ? "Proved it" : "Not yet",
+        node: el("div", { class: "lx-trial-end", "data-won": won ? "" : undefined }, el("span", { class: "lx-trial-star", "aria-hidden": "true" }, won ? "⭐" : "☆"), ...(won ? [gift ? coins(gift.coins) : null, line(`A gold star for ${trial.title}.`)] : [line(`${trial.title} needs ${trial.run.need} right with ${LIVES} lives. Practice, then take it again: the questions change.`)]).filter(Boolean)),
+      };
+    }
+    return verdict;
+  }
+
   let counted = false;
   let winnings = null; // what the game gave for this session (xpRun's finish)
   function summary() {
@@ -2449,6 +2500,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       if (!tryOut) keepStorage();
       winnings = game?.finish() ?? null;
     }
+    bossStrip?.remove();
     const moment = momentOf({ before: atStart.streak, after: streakNow(), wordsBefore: atStart.words, wordsAfter: wordsKnown() });
     // Whether the server can send reminders, asked while the summary's up, so the ask after its Done knows (finish). (Not on a try-out.)
     if (!tryOut) beforeReminderStep();
@@ -2489,7 +2541,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       ? ui.button("Practice", { variant: "gray", size: "lg", icon: "play", onclick: () => (location.hash = "#study/session/practice") })
       : plan.practice
         ? ui.button("Practice again", { variant: "gray", size: "lg", icon: "refresh", onclick: () => restart() })
-        : ui.button("Study again", { variant: "gray", size: "lg", icon: "refresh", onclick: () => restart() });
+        : ui.button(trial ? "Try again" : "Study again", { variant: "gray", size: "lg", icon: "refresh", onclick: () => restart() });
     // Every few practices, one quiet row: the next lesson. Nothing more, and nothing waits on it.
     const study = plan.practice ? studyOverview() : null;
     const nextRow = (opts) => el("ul", { part: "list", class: "lx-next-lesson" }, ui.listRow(opts));
@@ -2524,7 +2576,8 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       el(
         "section",
         { part: "session-summary", ...(plan.lesson ? { "data-kind": "lesson" } : plan.practice ? { "data-kind": "practice" } : {}) },
-        el("h2", {}, plan.lesson?.full ? "Unit done" : plan.lesson ? "Lesson done" : plan.practice ? "Practice done" : accuracy >= 80 ? "Nicely done" : "Session done"),
+        el("h2", {}, trial ? trialVerdict().title : plan.lesson?.full ? "Unit done" : plan.lesson ? "Lesson done" : plan.practice ? "Practice done" : accuracy >= 80 ? "Nicely done" : "Session done"),
+        trial ? trialVerdict().node : null,
         taughtLine,
         ...(tryOut
           ? [tally].filter(Boolean)
@@ -2554,6 +2607,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   // straight out. (Not a sheet over the page it goes back to: that page has its own moment after a session, Study's Tinta hopping onto the
   // new place, Home's throwing his drip into today's square.)
   function finish() {
+    bossStrip?.remove();
     if (tryOut) return end();
     const bar = (...buttons) => setBar(null, el("div", { class: "lx-answer-actions" }, ...buttons));
     // Done's own press, when a finger or a pointer pressed it just now (not Enter): its second tap, in a double tap, is Done's too.

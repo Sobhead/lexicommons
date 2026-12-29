@@ -65,6 +65,8 @@ for (const [file, title] of [["privacy.html", "Privacy"], ["terms.html", "Terms"
 const migrations = readdirSync(join(APP, "migrations")).filter((f) => f.endsWith(".sql")).sort();
 const setup = migrations.map((name) => ({ id: name, sql: statements(readFileSync(join(APP, "migrations", name), "utf8")) }));
 const index = await indexStatements(APP, seed.catalogue, seed.files, async () => [], async () => null);
+// A pack's new version takes its old one's number: the old rows go first, or the new one clashes with them.
+index.unshift("DELETE FROM item_versions WHERE item_id IN (SELECT id FROM items WHERE curated = 1);");
 const stamp = createHash("sha256").update(index.join("\n").replace(/\b1[6-9]\d{11}\b/g, "0")).digest("hex").slice(0, 8);
 for (let n = 0; n * 30 < index.length; n++) setup.push({ id: `index-${stamp}-${n}`, sql: index.slice(n * 30, (n + 1) * 30).map((s) => s.replace(/;$/, "")) });
 writeFileSync(join(APP, "free", "generated.js"), `export const setup = ${JSON.stringify(setup)};\nexport const library = ${JSON.stringify(library)};\n`);

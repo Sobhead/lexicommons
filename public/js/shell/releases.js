@@ -1,6 +1,18 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.2",
+    name: "The training update",
+    notes: [
+      "Boss fights: once a week Tinta comes back dressed up with every word you missed. Win its outfit",
+      "A kanji trainer: the first 100, traced with your finger, each with a trick, coming back before you forget",
+      "Prove it: a typing and listening test for each unit, for a gold star",
+      "Hands-free: it talks, you answer out loud. For the bus or bed",
+      "4 word packs that build up word by word: food, games, anime and travel",
+      "Typing and speaking pay double XP, and anything due for review pays extra",
+    ],
+  },
+  {
     version: "1.1",
     name: "The coin update",
     notes: [

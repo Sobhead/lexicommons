@@ -1171,6 +1171,8 @@ export function coverOfPack(id) {
   if (id === "path-nl" || id === "words-nl-strong" || /^words-nl-(0[1-9]|10)$/.test(id)) return `pack-${id}`;
   // Spanish's, French's, German's, Portuguese's, Italian's, Russian's and Japanese's lessons: the same drawing as Dutch's, a path
   // winding to a flag (a learner sees only their own language's path, so no shelf shows it twice). Each language's path is named here as it lands.
+  const THEMED = { "path-ja-food": "bowl", "path-ja-travel": "suitcase", "path-ja-games": "game", "path-ja-anime": "film" }; // this copy's themed packs
+  if (Object.hasOwn(THEMED, id)) return THEMED[id];
   if (id === "path-es" || id === "path-fr" || id === "path-de" || id === "path-pt" || id === "path-it" || id === "path-ru" || id === "path-ja") return "pack-path-nl";
   // Japanese's letters (a pack that teaches a script): a card with あ brushed on it, and the brush.
   if (id === "kana-ja") return "pack-kana";

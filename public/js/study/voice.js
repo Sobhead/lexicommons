@@ -870,6 +870,28 @@ const ttsClip = (text, lang) => {
   return Object.hasOwn(jaClips, key) ? `/audio/ja/${jaClips[key]}.mp3` : null;
 };
 
+// The English of the Japanese packs' sentences, recorded for this copy too (public/audio/en/, named by the words): hands-free listening says it.
+const hashOf = async (text) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`en:${text}`))).slice(0, 6), (b) => b.toString(16).padStart(2, "0")).join("");
+/** Says a sentence's English: this copy's recording, else the device's voice. Returns { stop(), done }. */
+export function speakEnglish(text) {
+  return asSentence(
+    controller((finish) => {
+      let over = false;
+      let sound = null;
+      hashOf(text).then((name) => {
+        if (over) return;
+        const device = deviceVoice(undefined, "en");
+        sound = playClipOr(`/audio/en/${name}.mp3`, { rate: 1, said: [text], lang: "en", owner: false }, device && { voice: device, text, said: [text], lang: "en" });
+        sound.done.then((how) => over || finish(how));
+      });
+      return (how) => {
+        over = true;
+        sound?.stop?.(how);
+      };
+    }),
+  );
+}
+
 /** Plays a plain card: its own sound on this device, else the device's voice reading its text. Returns { stop(), done } or null. */
 export function speakCard({ text, clip, lang }, { rate: speed, onWord } = {}) {
   const language = lang ?? learning();

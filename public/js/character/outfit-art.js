@@ -35,6 +35,23 @@ const DRAW = {
     const w = W(58);
     return put(at(58), `<path d="M-9 -20 Q-34 -26 -36 -54 Q-22 -34 -4 -31 Z M9 -20 Q34 -26 36 -54 Q22 -34 4 -31 Z" fill="#F2C14E"/><path d="M${-w - 4} 4 Q${-w - 3} -34 0 -36 Q${w + 3} -34 ${w + 4} 4 Q0 -9 ${-w - 4} 4 Z" fill="#2C3140"/><path d="M-19 -29 Q-16 -14 -17 -2 M0 -36 V-5 M19 -29 Q16 -14 17 -2" stroke="#4A5166" stroke-width="1.800" fill="none"/><path d="M${-w - 3} 1 L${-w - 17} 8 Q${-w - 16} 20 ${-w - 10} 27 L${-w - 2} 13 Z M${w + 3} 1 L${w + 17} 8 Q${w + 16} 20 ${w + 10} 27 L${w + 2} 13 Z" fill="#B3262E"/><path d="M${-w - 9} 4.500 L${-w - 6} 20 M${w + 9} 4.500 L${w + 6} 20" stroke="#7E151C" stroke-width="1.800"/><path d="M${-w - 6} 6 Q0 -10 ${w + 6} 6 L${w + 4} -1.500 Q0 -17 ${-w - 4} -1.500 Z" fill="#F2C14E"/><circle cx="0" cy="-19" r="7.500" fill="#F2C14E"/><circle cx="0" cy="-19" r="4" fill="#B3262E"/>`);
   },
+  // What the bosses leave behind (study/trial.js): never sold.
+  kitsune: ({ at }) => {
+    const w = W(66);
+    return put(at(66), `<g transform="translate(${w * 0.42} -6) rotate(14)"><path d="M-23 -16 L-19 -38 L-6 -24 Q0 -26 6 -24 L19 -38 L23 -16 Q22 6 0 17 Q-22 6 -23 -16 Z" fill="#FBF7EE"/><path d="M-17.500 -20 L-16.500 -30 L-9 -22.500 Z M17.500 -20 L16.500 -30 L9 -22.500 Z M-17 -9 Q-10 -13 -5 -5 Q-12 -6 -17 -9 Z M17 -9 Q10 -13 5 -5 Q12 -6 17 -9 Z M0 -19 L3 -12 L0 -8 L-3 -12 Z" fill="#D8303B"/><path d="M-3.500 8 Q0 5.500 3.500 8 Q2 12.500 0 12.500 Q-2 12.500 -3.500 8 Z" fill="#23252D"/><path d="M-20 3 L-11 2 M-18 8 L-10 5.500 M20 3 L11 2 M18 8 L10 5.500" stroke="#D8303B" stroke-width="2" stroke-linecap="round"/></g>`);
+  },
+  tengu: ({ eyes, at }) =>
+    put(at(70), `<path d="M-13 -4 L-10 -19 H10 L13 -4 Q0 3 -13 -4 Z" fill="#23252D"/><path d="M-13 -4 Q0 3 13 -4 L12.300 -8 Q0 -2 -12.300 -8 Z" fill="#F2C14E"/>`) +
+    put(eyes, `<g transform="translate(-3 5) rotate(13) scale(0.86)"><path d="M-9 9 Q-2 4 6 7 L47 1 Q53 1 52.500 6.500 Q52 11 46 11.500 L8 19 Q-5 21 -9 9 Z" fill="#D8303B"/><path d="M-7.500 14 Q0 18 8 15.500 L51 8.500 Q50 11.200 46 11.500 L8 19 Q-3 21 -7.500 14 Z" fill="#A81F2A"/></g><path d="M-35 -21 Q-22 -31 -9 -20 Q-22 -23 -34 -14 Z M35 -21 Q22 -31 9 -20 Q22 -23 34 -14 Z" fill="#FBF7EE"/>`),
+  tanuki: ({ at }) =>
+    put(at(80), `<path d="M-30 6 Q-34 -22 0 -34 Q34 -22 30 6 Q16 -4 0 -2 Q-16 -4 -30 6 Z" fill="#4E9B4B"/><path d="M0 -34 Q34 -22 30 6 Q16 -4 0 -2 Z" fill="#3B7D3A"/><path d="M0 -40 V-3 M0 -12 L-19 -7 M0 -12 L19 -7 M0 -22 L-15 -19 M0 -22 L15 -19" fill="none" stroke="#BFE3A6" stroke-width="2.200" stroke-linecap="round"/>`),
+  ryu: ({ at, eyes }) => {
+    const w = W(64);
+    return (
+      put(at(64), [-1, 1].map((m) => `<g transform="scale(${m} 1)"><path d="M9 -7 Q14 -26 20 -33 L12 -46 Q22 -42 25 -35 Q33 -40 40 -52 Q41 -36 28 -25 Q${w - 8} -14 ${w - 9} -2 Z" fill="#E9B949"/><path d="M28 -25 Q${w - 8} -14 ${w - 9} -2 L${w - 15} -4 Q20 -18 25 -35 Q33 -40 40 -52 Q41 -36 28 -25 Z" fill="#C08B22"/></g>`).join("")) +
+      put(eyes, [-1, 1].map((m) => `<path transform="scale(${m} 1)" d="M13 14 Q30 9 38 20 Q46 30 57 20" fill="none" stroke="#E9B949" stroke-width="4" stroke-linecap="round"/>`).join(""))
+    );
+  },
   crown: ({ at }) => {
     const w = W(66) + 1;
     return put(at(66), `<path d="M${-w} 5 L${-w - 6} -22 L${-w * 0.45} -8 L0 -29 L${w * 0.45} -8 L${w + 6} -22 L${w} 5 Q0 13 ${-w} 5 Z" fill="#F5C542"/><path d="M${-w} 5 Q0 13 ${w} 5 L${w - 0.8} -1.500 Q0 6.500 ${-w + 0.8} -1.500 Z" fill="#D49A1E"/><circle cx="${-w - 6}" cy="-23" r="3" fill="#F5C542"/><circle cx="${w + 6}" cy="-23" r="3" fill="#F5C542"/><circle cx="0" cy="-30" r="3.400" fill="#F5C542"/><circle cx="0" cy="-3.500" r="4" fill="#E0365A"/><circle cx="${-w * 0.55}" cy="-1.800" r="2.800" fill="#3BA7F0"/><circle cx="${w * 0.55}" cy="-1.800" r="2.800" fill="#3BA7F0"/>`);

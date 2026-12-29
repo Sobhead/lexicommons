@@ -4,6 +4,7 @@
 // lights up, one after another, as it comes into view. A tap on a lesson opens a bubble out of it, right there: what it teaches, and Start (asking first about lessons
 // you'd be skipping). Nothing that moves can block a press.
 
+import { hasStar } from "./xp.js";
 import * as ui from "../lx/ui.js";
 import { el } from "../lx/ui.js";
 import * as motion from "../lx/motion.js";
@@ -166,7 +167,7 @@ export function pathPageTake(page, { upTo = 40, moreLessons, open = null } = {})
         "header",
         { class: "lx-pu-head" },
         el("span", { class: "lx-pu-kicker" }, `Unit ${(headers.size + 1).toLocaleString()}`),
-        el("h2", { class: "lx-pu-title", "aria-label": group.title }, group.title),
+        el("h2", { class: "lx-pu-title", "aria-label": group.title }, hasStar(contentLanguage(), group.id) ? `${group.title} ⭐` : group.title),
       );
       headers.set(group.id, { head, note });
       return headers.get(group.id);

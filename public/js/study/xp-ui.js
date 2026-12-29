@@ -1,6 +1,8 @@
 // What XP looks like (study/xp.js has the rules): the daily goal's ring and the level on Home, and a finished session's winnings, its chest
 // with them. Every number is there at once; only bars and the chest's contents move.
 
+import { outfitSvg } from "../character/outfit-art.js";
+import { readInk } from "../character/ink.js";
 import { el } from "../lx/ui.js";
 import * as ui from "../lx/ui.js";
 import * as motion from "../lx/motion.js";
@@ -80,6 +82,14 @@ function openGoals() {
     ),
   );
   layer.lxOpen();
+}
+
+/** A boss (study/trial.js): Tinta in what it wears, in an ink of its own. */
+export function bossFace(boss, size) {
+  const holder = el("span", { class: "lx-boss-face", "aria-hidden": "true" });
+  holder.innerHTML = outfitSvg(boss.id, { palette: readInk(), size });
+  holder.firstElementChild.setAttribute("viewBox", "-68 -128 136 136");
+  return holder;
 }
 
 /** Home's card: today's ring, your level and how far the next one is. A press chooses the goal. Under it, the ways to the shop and the table. */

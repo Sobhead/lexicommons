@@ -61,7 +61,7 @@ export function quickPlay() {
       : { kind, title: GAMES[kind].name, icon: GAMES[kind].icon, art: artOf(kind), href: `#study/session/game/${kind}` };
   const sections = byMode([...kinds, "card"]).map((mode) => {
     const grid = ui.wayTiles(mode.kinds.map(tileSpec), { label: mode.name });
-    return { mode, grid, node: el("div", { class: "lx-game-mode", "data-mode": mode.id }, ui.sectionHead(mode.name, { sub: true }), grid) };
+    return { mode, grid, node: el("div", { class: "lx-game-mode", "data-mode": mode.id }, ui.sectionHead(mode.id === "tap" ? mode.name : `${mode.name} · 2× XP`, { sub: true }), grid) };
   });
   const tileOf = new Map(sections.flatMap(({ grid }) => [...grid.children].map((tile) => [tile.dataset.game, tile])));
   // Only what differs is set: looking again with nothing changed (coming back to Study) changes nothing on the page.

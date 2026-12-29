@@ -16,6 +16,7 @@ import { t } from "../lx/i18n.js";
 import { mayShare } from "./sharing.js";
 import { deckLine, deckOverview, decksHere, scriptFirst } from "../study/deck.js";
 import { quickPlay } from "../study/quick-play.js";
+import { trainingDoors, trainingKey } from "../study/training-ui.js";
 import { focusNames } from "../study/concepts-sheet.js";
 import { focusNow, onFocusChange } from "../study/concept-focus.js";
 import { articled, meaningOfThing } from "../study/lesson.js";
@@ -120,7 +121,7 @@ function studyHome(page) {
   const decks = decksHere()
     .map((pack) => ({ pack, line: pack.id === letters ? `If ${learningName()}'s letters are new to you, start here` : deckLine(deckOverview(pack)) }))
     .sort((a, b) => (b.pack.id === letters) - (a.pack.id === letters));
-  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming)]);
+  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey()]);
   // The games follow what can play here themselves (quick-play.js); coming back, they look again.
   if (kept?.key === key && kept.games.parentNode === page) {
     kept.games.lxRefresh?.();
@@ -167,6 +168,8 @@ function studyHome(page) {
       ].filter(Boolean);
       return rows.length ? [el("ul", { part: "list", class: "lx-study-rows" }, ...rows)] : [];
     })(),
+    // Boss fights, kanji, tests, hands-free and the themed packs (study/training-ui.js).
+    ...(coming ? [] : [trainingDoors()]),
     // The games themselves, a few rounds of one at a press, with Choose the games and Choose your concepts under them (study/quick-play.js).
     games,
     // Your packs, a page of their own (each on or off, finding more, adding a deck): under the games, so a small phone's first view still
