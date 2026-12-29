@@ -1,6 +1,17 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.3",
+    name: "Letters you can see",
+    notes: [
+      "Every hiragana and katakana letter is a picture now, with a trick for how it's said. You see it when a letter is new and when you miss one",
+      "A Letters page, under Training on Study: tap any letter for its picture, its sound and words with it",
+      "Letters turn gold once you really know them. A whole row of gold pays 100 coins",
+      "Read real words made only of letters you know",
+      "Lookalikes: シ or ツ, ぬ or め, る or ろ, side by side until you can tell them apart",
+    ],
+  },
+  {
     version: "1.2.7",
     name: "Clear letters",
     notes: [

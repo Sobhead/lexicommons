@@ -219,8 +219,8 @@ export function giveStar(lang, unit, now = Date.now()) {
   save();
   return { coins: STAR.pays };
 }
-/** How many gold stars a language has. */
-export const stars = (lang) => Object.keys(kept.things).filter((key) => key.startsWith(`star:${lang}:`)).length;
+/** How many gold stars a language has: its units' (a letters row all gold is kept as one too, study/letters.js, and isn't counted here). */
+export const stars = (lang) => Object.keys(kept.things).filter((key) => key.startsWith(`star:${lang}:`) && !key.startsWith(`star:${lang}:letters/`)).length;
 const kanjiKept = () => Object.entries(kept.things).filter(([key]) => key.startsWith("kanji:"));
 /** How many kanji you've learned at all, and how many are due by a day. */
 export const kanjiLearned = () => kanjiKept().length;

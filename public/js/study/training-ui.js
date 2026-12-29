@@ -41,11 +41,12 @@ export function trainingDoors() {
     el(
       "div",
       { class: "lx-train-doors" },
+      lang === "ja" ? door({ href: "#settings/letters", art: el("span", { class: "lx-train-kanji", lang: "ja" }, "あ"), title: "Letters", sub: "Pictures, real words, lookalikes" }) : null,
       door({ href: "#study/session/boss", art: bossFace(boss, 48), title: "Boss fight", sub: bossBeaten() ? "Beaten. New one Monday" : `${boss.name}, ${LIVES} lives` }),
       lang === "ja" ? door({ href: "#settings/kanji", art: el("span", { class: "lx-train-kanji", lang: "ja" }, "字"), title: "Kanji", sub: due ? `${due} to review` : learned ? `${learned} of ${KANJI_COUNT}` : "Trace your first 5" }) : null,
       door({ href: "#settings/tests", art: "⭐", title: "Prove it", sub: won ? `${won} gold ${won === 1 ? "star" : "stars"}` : "A test for each unit" }),
       door({ href: "#settings/handsfree", art: "🎧", title: "Hands-free", sub: "Just listen and answer" }),
-      lang === "ja" ? door({ href: "#settings/wordpacks", art: "🍜", title: "Word packs", sub: "Food, games, anime and travel", wide: true }) : null,
+      lang === "ja" ? door({ href: "#settings/wordpacks", art: "🍜", title: "Word packs", sub: "Food, games, anime and travel" }) : null,
     ),
   );
 }

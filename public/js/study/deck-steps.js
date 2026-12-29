@@ -14,6 +14,7 @@ import { cardRows, scriptChoices, seededShuffle, soundTyped, teachesScript, wron
 import { contentLanguage } from "./content.js";
 import * as voice from "./voice.js";
 import { play as playSound } from "../lx/sound.js";
+import { letterHelp } from "./letters-ui.js";
 import { cardPage, learnButton, openLearn, roundPage } from "./learn-more.js";
 
 const CHOICES = 4;
@@ -64,8 +65,10 @@ export function deckStep(step, s) {
   const answerLine = () => `${step.card.text}${step.card.reading ? ` (${step.card.reading})` : ""}${step.card.means ? `: ${step.card.means}` : ""}`;
   const finish = (right, { skipped = false } = {}) => {
     const spoken = ui.speakButton(say, { label: "Play it aloud", text: "Play it" });
+    // A letter you didn't know: the picture to remember it by, under its answer.
+    const help = script && lang === "ja" && !right ? [letterHelp(step.card.text, { small: true, onReady: () => s.fit() })] : [];
     // Its "?" opens the card: its sides, what else it carried, the words in it the packs know.
-    s.finishStep(right ? "right" : "wrong", { feedbackMeaning: right ? "right" : "wrong", title: right ? "Right" : skipped ? "Here's the answer" : "Not quite", text: answerLine(), also: [spoken], skipped, learn: cardPage(step.card, { say, unit: step.unit }) });
+    s.finishStep(right ? "right" : "wrong", { feedbackMeaning: right ? "right" : "wrong", title: right ? "Right" : skipped ? "Here's the answer" : "Not quite", text: answerLine(), also: [spoken, ...help], skipped, learn: cardPage(step.card, { say, unit: step.unit }) });
     if (s.settings.listening.answers) s.afterAnswerSound(() => spoken.lxPlay());
   };
   const skip = (activity) =>
@@ -120,6 +123,8 @@ export function deckStep(step, s) {
       if (s.current().revealed) return;
       shown.lxReveal();
       s.current().revealed = true;
+      if (help) help.hidden = false;
+      if (help) s.fit();
       // Shown, its "?" leads the row: the card's drawer (what else it carried, the words in it).
       const page = cardPage(card, { say, unit: step.unit });
       const learn = learnButton(() => openLearn(page), { page });
@@ -136,9 +141,14 @@ export function deckStep(step, s) {
     };
     s.current().reveal = reveal;
     if (script) shown.setAttribute("data-letter", "");
-    s.show(s.prompt(script ? "Read it" : `Read it in ${learningName()}`, null), shown);
+    // A letter's picture, once it's shown how it's said. One you've never seen is shown at once: there's nothing to guess from yet.
+    const help = script && lang === "ja" ? letterHelp(card.text, { onReady: () => s.fit() }) : null;
+    if (help) help.hidden = true;
+    const meeting = Boolean(help && step.first);
+    s.show(s.prompt(meeting ? (step.back ? "Look again" : "A new letter") : script ? "Read it" : `Read it in ${learningName()}`, null), shown, ...(help ? [help] : []));
     if (s.settings.listening.cards) shown.lxPlay();
     s.setBar(null, el("div", { class: "lx-answer-actions" }, ui.button(script ? "Show how it's said" : "Show the other side", { variant: "white", size: "lg", block: true, icon: "eye", onclick: reveal })));
+    if (meeting) reveal();
   }
 
   function answered(activity, right) {

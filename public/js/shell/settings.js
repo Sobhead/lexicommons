@@ -45,6 +45,7 @@ import { tablePage } from "../study/table-ui.js";
 import { testsPage, wordPacksPage } from "../study/training-ui.js";
 import { handsfreePage } from "../study/handsfree-ui.js";
 import { kanjiPage } from "../study/kanji-ui.js";
+import { lettersPage } from "../study/letters-ui.js";
 import { RELEASES, VERSION } from "./releases.js";
 import { emailPage, emailRows } from "./settings-email.js";
 import { installAboutRow, installSettings, thisDevice } from "./settings-install.js";
@@ -1691,6 +1692,7 @@ export function renderSettings(page, rest, ctx, params = {}) {
   else if (section === "wordpacks") view = wordPacksPage(page);
   else if (section === "handsfree") view = handsfreePage(page);
   else if (section === "kanji") view = kanjiPage(page);
+  else if (section === "letters") view = lettersPage(page);
   else if (section === "language") view = languageSettings(page);
   else if (section === "reminders") view = remindersSettings(page, params);
   else if (section === "storage") view = storage(page);

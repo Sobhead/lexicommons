@@ -2925,6 +2925,10 @@ migrations/       D1 schema
   (`public/audio/kana/`) are a person's (the 45 basic sounds, Fukujinzuke, CC BY 4.0: the credit in Settings → About stays) and Kokoro's for the rest, each cut out of a longer sound.
   Since 1.2.6, Start lessons over (Settings → Study; `path-place.js` restart, `test-restart.mjs`): a moment kept with the language's place, before which its answers (but cards')
   and finished lessons don't count; nothing is deleted, so it can be taken back. A lesson done again is logged as `<id>@<when>`.
+  Since 1.3, Letters (`study/letters.js` rules, `study/letters-ui.js`, `#settings/letters`): a picture for each of the 92 basic kana, the letter's own strokes with a scene drawn
+  behind and in front of them (`public/letters/ja.json`: 121 × 121 from -6, -12; strokes KanjiVG's, CC BY-SA 3.0, credited on the page), marked and combined ones shown by what
+  they're made of; also on the deck's new cards and under a miss (deck-steps.js letterHelp). Gold is level 3; a row all gold pays once, kept as `star:ja:letters/<row>`. Its reading
+  words need a recording in `public/audio/ja/index.json`. `test-letters.mjs`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
   215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
   (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.
