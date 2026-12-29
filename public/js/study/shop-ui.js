@@ -6,22 +6,16 @@ import { el } from "../lx/ui.js";
 import * as theme from "../lx/theme.js";
 import { SHOP_THEMES } from "../lx/theme-presets.js";
 import { play } from "../lx/sound.js";
-import { outfitSvg } from "../character/outfit-art.js";
-import { readInk } from "../character/ink.js";
 import { streakNow } from "./done.js";
+import { learning } from "./learning.js";
 import { BOSSES } from "./trial.js";
 import { BET, CHEST, FREEZE, OUTFITS, RANKS, THEME_COST } from "./shop.js";
 import { betStands, buy, onXpChange, owned, wear, wearing, xpNow } from "./xp.js";
-import { chestNode, coin } from "./xp-ui.js";
+import { chestNode, coin, outfitArt } from "./xp-ui.js";
+import { PRIZES } from "./letters.js";
 
 const n = (value) => Math.round(value).toLocaleString();
 
-function outfitArt(id, size) {
-  const holder = el("span", { class: "lx-shop-tinta", "aria-hidden": "true" });
-  holder.innerHTML = outfitSvg(id, { palette: readInk(), size });
-  holder.firstElementChild.setAttribute("viewBox", "-68 -128 136 136");
-  return holder;
-}
 const themeArt = (id) => el("img", { class: "lx-shop-theme", src: `/themes/tiles/${id}.webp`, alt: "", decoding: "async" });
 
 /** The sheet a price opens: the thing, its price, what's left after, Buy. done(result) once it's bought. */
@@ -131,6 +125,20 @@ export function shopPage(page) {
           outfitArt(one.id, 96),
           el("span", { class: "lx-shop-name" }, one.outfit),
           el("span", { class: "lx-shop-state" }, mine ? (wearsIt ? "Wearing ✓" : "Put on") : "Beat the boss"),
+        );
+      }),
+    );
+    // What a whole script of gold letters gives (study/letters.js GRAND): never sold either. Japanese's, or already yours.
+    outfits.append(
+      ...PRIZES.filter((one) => learning() === "ja" || owned(`outfit:${one.id}`)).map((one) => {
+        const mine = owned(`outfit:${one.id}`);
+        const wearsIt = worn === one.id;
+        return el(
+          "button",
+          { type: "button", class: "lx-shop-item", "data-mine": mine ? "" : undefined, "aria-pressed": mine ? String(wearsIt) : undefined, onclick: () => (mine ? wear(wearsIt ? null : one.id) : (location.hash = "#settings/letters")) },
+          outfitArt(one.id, 96),
+          el("span", { class: "lx-shop-name" }, one.outfit),
+          el("span", { class: "lx-shop-state" }, mine ? (wearsIt ? "Wearing ✓" : "Put on") : one.how),
         );
       }),
     );

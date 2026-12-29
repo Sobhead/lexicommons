@@ -1,6 +1,16 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.4",
+    name: "Quests and speed",
+    notes: [
+      "Three daily quests on Home, new ones every day. Each pays 30 coins, and all three give you a chest",
+      "Speed round, under Training on Study: 60 seconds of the letters you know. Beat your best for coins, and win medals at 10, 20, 30 and 40",
+      "Big prizes for gold letters: all basic hiragana or katakana gold gives 500 coins and an outfit you can't buy, every letter gold gives 1,000",
+      "The Letters page says which row is closest to gold",
+    ],
+  },
+  {
     version: "1.3",
     name: "Letters you can see",
     notes: [

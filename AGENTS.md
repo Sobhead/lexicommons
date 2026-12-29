@@ -2929,6 +2929,9 @@ migrations/       D1 schema
   behind and in front of them (`public/letters/ja.json`: 121 × 121 from -6, -12; strokes KanjiVG's, CC BY-SA 3.0, credited on the page), marked and combined ones shown by what
   they're made of; also on the deck's new cards and under a miss (deck-steps.js letterHelp). Gold is level 3; a row all gold pays once, kept as `star:ja:letters/<row>`. Its reading
   words need a recording in `public/audio/ja/index.json`. `test-letters.mjs`.
+  Since 1.4, daily quests (`study/quests.js` rules, `quests-now.js` today's, `quests-ui.js` Home's; kept in xp.js as `quests:`, `quest:`, `tally:`) and the speed round
+  (`speed-ui.js`, `#settings/speed`, bests as `speed:<score>`). A quest never asks for what isn't open yet (KINDS' `can`); a game that should count calls its run's
+  `count(what)`. A speed round pays little XP and records each letter once (one slip not at all), so it can't be farmed. Gold scripts' prizes are letters.js GRAND. `test-quests.mjs`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
   215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
   (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.

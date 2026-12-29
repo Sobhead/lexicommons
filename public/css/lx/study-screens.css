@@ -453,6 +453,7 @@
   .lx-letter-help[data-small] .lx-letter-mark { width: 48px; height: 48px; }
   .lx-letter-doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-2); }
   .lx-letter-doors:empty { display: none; }
+  .lx-letter-doors > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .lx-letter-paid { margin: 0; padding: var(--space-3) var(--space-4); border-radius: 14px; background: #f7c948; color: #3a2a00; text-align: center; }
   .lx-letter-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: var(--space-2); padding: 4px; border-radius: 14px; background: var(--fill); }
   .lx-letter-tab { min-height: 44px; margin: 0; border: 0; border-radius: 11px; background: none; color: var(--ink-2); font: 600 var(--size-16) / 1 inherit; font-family: inherit; }
@@ -483,6 +484,48 @@
   .lx-letter-pair { display: flex; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
   .lx-letter-pair figure { flex: 0 1 96px; margin: 0; }
   .lx-letter-pair figcaption { margin-top: 2px; text-align: center; }
+  /* Daily quests on Home (study/quests-ui.js), and what a session finished of them. */
+  .lx-quests { display: grid; gap: var(--space-1); padding: var(--space-3) 0 var(--space-2); }
+  .lx-quests-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+  .lx-quests-head strong { font-size: var(--size-16); }
+  .lx-quests-head span { color: var(--ink-2); font-size: var(--size-14); }
+  .lx-quest { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: var(--space-3); min-height: 52px; border-radius: var(--radius-8); color: var(--ink-1); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .lx-quest:active { background: var(--fill-active); }
+  @media (hover: hover) { .lx-quest:not(:active):hover { background: var(--fill-hover); } }
+  .lx-quest-mark { display: grid; place-items: center; width: 32px; height: 32px; font-size: 22px; font-weight: 600; line-height: 1; }
+  .lx-quest[data-done] .lx-quest-mark { border-radius: 50%; background: var(--m-right); color: var(--paper, #fff); font-size: 18px; }
+  .lx-quest-words { display: grid; gap: 5px; min-width: 0; }
+  .lx-quest-words strong { font-size: var(--size-16); font-weight: 500; line-height: 1.2; }
+  .lx-quest .lx-xp-bar { height: 8px; }
+  .lx-quest[data-done] .lx-xp-bar-fill { background: var(--m-right); }
+  .lx-quest-count { display: flex; align-items: center; gap: 4px; min-width: 44px; justify-content: flex-end; color: var(--ink-2); font-size: var(--size-14); font-variant-numeric: tabular-nums; }
+  .lx-quest-count .lx-coin, .lx-quest-won .lx-coin { width: 18px; height: 18px; }
+  .lx-quest-won { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0; padding: var(--space-3); border-radius: 14px; background: #f7c948; color: #3a2a00; font-size: var(--size-16); }
+  .lx-quest-won span { display: flex; flex: none; align-items: center; gap: 4px; font-weight: 600; }
+  /* The speed round (study/speed-ui.js). */
+  .lx-speed-best { display: grid; justify-items: center; color: var(--ink-2); }
+  .lx-speed-best strong { color: var(--ink-1); font: 600 72px / 1.1 var(--type-mono); font-variant-numeric: tabular-nums; }
+  .lx-speed-medals { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
+  .lx-speed-medals > div { display: grid; justify-items: center; gap: 2px; padding: var(--space-2) 0; border: 1px dashed var(--edge); border-radius: 14px; color: var(--ink-2); }
+  .lx-speed-medals > div > span { font-size: 30px; line-height: 1.2; filter: grayscale(1); opacity: 0.45; }
+  .lx-speed-medals > [data-won] { border: 2px solid #d9a514; color: var(--ink-1); }
+  .lx-speed-medals > [data-won] > span { filter: none; opacity: 1; }
+  .lx-speed-medals small { font-size: 12px; }
+  .lx-speed-next { text-align: center; }
+  .lx-speed-ready { display: grid; place-items: center; min-height: 46dvh; color: var(--ink-1); font: 600 120px / 1 var(--type-mono); }
+  .lx-speed-clock { min-width: 2ch; color: var(--ink-1); font: 600 var(--size-20) / 1 var(--type-mono); font-variant-numeric: tabular-nums; }
+  .lx-speed-score { min-width: 2ch; color: var(--progress-ink, var(--go)); font: 600 var(--size-28) / 1 var(--type-mono); text-align: center; font-variant-numeric: tabular-nums; }
+  .lx-speed[data-late] .lx-speed-clock { color: var(--m-wrong); }
+  .lx-speed[data-late] .lx-speed-track span { background: var(--m-wrong); }
+  .lx-speed-letter { display: grid; place-items: center; height: min(34dvh, 260px); color: var(--ink-1); font-size: min(24dvh, 170px); font-weight: 600; line-height: 1; white-space: nowrap; }
+  .lx-speed-letter[data-state="wrong"] { color: var(--m-wrong); }
+  .lx-speed-picks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .lx-speed-picks .lx-letter-read { min-height: 72px; font-size: var(--size-28); touch-action: manipulation; }
+  .lx-letter-grand { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: var(--space-3); }
+  .lx-letter-grand > div { display: grid; gap: 3px; }
+  .lx-letter-grand strong { color: var(--ink-1); font-size: var(--size-16); }
+  .lx-letter-grand small { color: var(--ink-2); font-size: var(--size-14); }
+  .lx-letter-grand-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 38px; }
   .lx-kanji-over { font-size: var(--size-28); }
   .lx-kanji-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 60px)); gap: var(--space-2); }
 }

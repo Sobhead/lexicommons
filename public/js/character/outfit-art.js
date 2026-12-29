@@ -52,6 +52,15 @@ const DRAW = {
       put(eyes, [-1, 1].map((m) => `<path transform="scale(${m} 1)" d="M13 14 Q30 9 38 20 Q46 30 57 20" fill="none" stroke="#E9B949" stroke-width="4" stroke-linecap="round"/>`).join(""))
     );
   },
+  // What a whole script of gold letters gives (study/letters.js PRIZES): never sold.
+  gradcap: ({ at }) => {
+    const w = W(66) - 3;
+    return put(at(66), `<path d="M${-w} -13 L${-w - 1} 5 Q0 15 ${w + 1} 5 L${w} -13 Z" fill="#23263A"/><path d="M0 -33 L46 -17 L0 1 L-46 -17 Z" fill="#363B58"/><path d="M-46 -17 L0 1 L46 -17 V-13.500 L0 4.500 L-46 -13.500 Z" fill="#191B2B"/><path d="M0 -17 Q22 -16 34 -10 V9" fill="none" stroke="#F5C542" stroke-width="2.600" stroke-linecap="round"/><path d="M30.500 8 h7 l1.500 13 h-10 z" fill="#F5C542"/><path d="M34 11 v10" stroke="#C98A1B" stroke-width="1.400"/><circle cx="0" cy="-17" r="3" fill="#F5C542"/>`);
+  },
+  topknot: ({ at }) => {
+    const w = W(62);
+    return put(at(62), `<path d="M${-w - 1.5} 6 Q${-w - 1} -28 0 -31 Q${w + 1} -28 ${w + 1.5} 6 Q${w - 4} -9 ${w * 0.5} -12 Q0 -4 ${-w * 0.5} -12 Q${-w + 4} -9 ${-w - 1.5} 6 Z" fill="#1D1B22"/><path d="M-6 -29 L-8 -40 Q-24 -46 -20 -55 Q-8 -62 5 -56 Q15 -50 8 -40 L6 -29 Z" fill="#1D1B22"/><path d="M-8.500 -41 Q0 -37 8.500 -41 L7.500 -34 Q0 -30.500 -7.500 -34 Z" fill="#F2C14E"/><path d="M-14 -52 Q-4 -57 5 -52" fill="none" stroke="#4A4656" stroke-width="2" stroke-linecap="round"/>`);
+  },
   crown: ({ at }) => {
     const w = W(66) + 1;
     return put(at(66), `<path d="M${-w} 5 L${-w - 6} -22 L${-w * 0.45} -8 L0 -29 L${w * 0.45} -8 L${w + 6} -22 L${w} 5 Q0 13 ${-w} 5 Z" fill="#F5C542"/><path d="M${-w} 5 Q0 13 ${w} 5 L${w - 0.8} -1.500 Q0 6.500 ${-w + 0.8} -1.500 Z" fill="#D49A1E"/><circle cx="${-w - 6}" cy="-23" r="3" fill="#F5C542"/><circle cx="${w + 6}" cy="-23" r="3" fill="#F5C542"/><circle cx="0" cy="-30" r="3.400" fill="#F5C542"/><circle cx="0" cy="-3.500" r="4" fill="#E0365A"/><circle cx="${-w * 0.55}" cy="-1.800" r="2.800" fill="#3BA7F0"/><circle cx="${w * 0.55}" cy="-1.800" r="2.800" fill="#3BA7F0"/>`);

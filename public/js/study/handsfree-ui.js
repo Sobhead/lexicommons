@@ -10,7 +10,7 @@ import { learningName } from "./learning.js";
 import { handsfreeItems } from "./plan.js";
 import { sampleKey } from "./sample-mode.js";
 import { speakEnglish, speakItem, stopSpeaking } from "./voice.js";
-import { bankXp } from "./xp.js";
+import { addTally, bankXp } from "./xp.js";
 
 const KEY = sampleKey("lx.handsfree.v1");
 export const HEARD_XP = 2; // a sentence
@@ -118,9 +118,12 @@ export function handsfreePage(page) {
     go(at);
   }
   let banked = 0;
+  let tallied = 0;
   function bank() {
     const xp = Math.min(HEARD_MOST, heard * HEARD_XP) - banked;
     if (xp > 0) bankXp(xp);
+    addTally({ heard: heard - tallied });
+    tallied = heard;
     if (heard >= COUNTS && banked < COUNTS * HEARD_XP) finishedSession();
     banked += Math.max(0, xp);
   }

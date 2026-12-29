@@ -9,14 +9,15 @@ import { el } from "../lx/ui.js";
 import { play as playSound } from "../lx/sound.js";
 import { onContentChange } from "./content.js";
 import { finishedSession } from "./done.js";
-import { GOLD, alikeReady, canRead, isKatakana, letterUnit, lettersIn, madeLine, madeOf, misreadings, rowsOf, soundOut } from "./letters.js";
+import { GOLD, GRAND, PRIZES, alikeReady, canRead, isKatakana, letterUnit, lettersIn, lettersOf, madeLine, madeOf, misreadings, rowsOf, soundOut } from "./letters.js";
 import { allPacks } from "./packs.js";
 import { TESTS, record, unitState } from "./progress.js";
+import { SPEED } from "./quests.js";
 import { STAR } from "./trial.js";
 import { typedWord } from "./typed.js";
 import { speakCard, speakWord, stopSpeaking } from "./voice.js";
 import { giveStar, hasStar, xpRun } from "./xp.js";
-import { xpSummary } from "./xp-ui.js";
+import { outfitArt, xpSummary } from "./xp-ui.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const LANG = "ja";
@@ -140,7 +141,17 @@ export function lettersPage(page) {
     // A row that's all gold pays once.
     const rows = [...rowsOf(false), ...rowsOf(true)];
     const paid = rows.filter((row) => row.cells.every((cell) => !cell || levels.get(cell) >= GOLD) && !hasStar(LANG, row.id) && giveStar(LANG, row.id));
-    if (paid.length) playSound("unit-done");
+    // A whole script of gold: once, and its outfit goes on Tinta.
+    const goldOf = (letters) => letters.filter((letter) => levels.get(letter) >= GOLD).length;
+    const grand = GRAND.map((one) => ({ ...one, letters: lettersOf(one) })).map((one) => ({ ...one, have: goldOf(one.letters) }));
+    const won = grand.filter((one) => one.have === one.letters.length && !hasStar(LANG, one.id) && giveStar(LANG, one.id));
+    if (paid.length || won.length) playSound("unit-done");
+    // The row nearest to gold, from what's known of each letter.
+    const near = rows
+      .filter((row) => !hasStar(LANG, row.id))
+      .map((row) => ({ cells: row.cells.filter(Boolean), row }))
+      .map(({ cells }) => ({ cells, have: goldOf(cells), at: cells.reduce((sum, cell) => sum + Math.min(GOLD, levels.get(cell) ?? 0), 0) / (cells.length * GOLD) }))
+      .sort((a, b) => b.at - a.at)[0];
     const words = data.words.filter(([word]) => canRead(word, met));
     const alike = alikeReady(met);
     const tab = (text, on) => el("button", { type: "button", class: "lx-letter-tab", "aria-pressed": String(katakana === on), onclick: () => ((katakana = on), home()) }, text);
@@ -150,12 +161,15 @@ export function lettersPage(page) {
       ...[
         el("p", { class: "lx-kanji-count" }, el("strong", {}, String(gold)), ` of ${all.size} gold`),
         paid.length ? el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, paid.length === 1 ? "A whole row of gold!" : `${paid.length} rows of gold!`), ` +${paid.length * STAR.pays} coins`) : null,
+        ...won.map((one) => el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, `${one.name}: gold!`), ` +${one.pays} coins${one.outfit ? `, and Tinta's ${PRIZES.find((prize) => prize.id === one.outfit).outfit.toLowerCase()}` : ""}`)),
+        near?.at > 0 ? el("p", { class: "lx-muted lx-kanji-note" }, "Closest to gold: ", el("strong", { lang: LANG }, near.cells.join(" ")), ` (${near.have} of ${near.cells.length})`) : null,
         ui.button("Practice letters", { variant: "go", size: "lg", block: true, href: "#study/session/deck/kana-ja" }),
         el(
           "div",
           { class: "lx-letter-doors" },
           words.length >= 3 ? go("Read real words", () => session("words"), "gray") : null,
           alike.length ? go("Lookalikes", () => session("alike"), "gray") : null,
+          met.size >= SPEED.least ? ui.button("Speed round", { variant: "gray", size: "lg", block: true, href: "#settings/speed" }) : null,
         ),
         words.length < 3 ? el("p", { class: "lx-muted lx-kanji-note" }, "Meet あ い う え お and you can read your first real words here.") : null,
         el("div", { class: "lx-letter-tabs", role: "group", "aria-label": "Script" }, tab("Hiragana", false), tab("Katakana", true)),
@@ -175,6 +189,18 @@ export function lettersPage(page) {
               }),
             ),
           ].filter(Boolean);
+        }),
+        el("h2", { class: "lx-letter-head" }, "Big prizes"),
+        ...grand.map((one) => {
+          const fill = el("span", { class: "lx-xp-bar-fill" });
+          fill.style.width = `${(one.have / one.letters.length) * 100}%`;
+          const had = hasStar(LANG, one.id);
+          return el(
+            "div",
+            { class: "lx-letter-grand" },
+            el("span", { class: "lx-letter-grand-art", "aria-hidden": "true" }, one.outfit ? outfitArt(one.outfit, 64) : "💰"),
+            el("div", {}, el("strong", {}, one.name), el("small", {}, had ? "Won ✓" : `${one.pays} coins${one.outfit ? ` and the ${PRIZES.find((prize) => prize.id === one.outfit).outfit.toLowerCase()}` : ""}`), el("span", { class: "lx-xp-bar", "aria-hidden": "true" }, fill), el("small", {}, `${one.have} of ${one.letters.length} gold`)),
+          );
         }),
         el("p", { class: "lx-small lx-muted" }, `Gold means you still know it after a week or two. A whole row of gold pays ${STAR.pays} coins. Letter shapes from `, el("a", { href: "https://kanjivg.tagaini.net", target: "_blank", rel: "noopener" }, "KanjiVG"), " by Ulrich Apel, CC BY-SA 3.0. The pictures are for remembering, not real history."),
       ].filter(Boolean),
@@ -251,6 +277,7 @@ export function lettersPage(page) {
       }
       playSound(correct ? "right" : "wrong");
       const won = run.answer(correct ? "right" : "wrong", { recall });
+      if (correct) run.count(step.letter ? "letters" : "words");
       foot.replaceChildren(el("div", { class: "lx-kanji-result", role: "status", "data-right": correct ? "" : undefined }, el("strong", {}, `${correct ? "Right" : "Not quite"}${won.xp ? ` +${won.xp} XP` : ""}`), ...more), go("Next", next, "white"));
       foot.scrollIntoView?.({ block: "nearest" });
     };
@@ -330,6 +357,7 @@ export function lettersPage(page) {
     function over() {
       stopSpeaking();
       finishedSession();
+      if (kind === "alike") run.count("alike");
       const won = run.finish();
       run = null;
       playSound("session-done");

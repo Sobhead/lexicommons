@@ -258,6 +258,7 @@ export function kanjiPage(page) {
         if (tries < 2) steps.push({ ...steps[index], tries: tries + 1 });
       }
       const won = run.answer(right ? "right" : "wrong", { recall, due });
+      if (right) run.count("kanji");
       foot.replaceChildren(
         ...[el("p", { class: "lx-kanji-result", role: "status", "data-right": right ? "" : undefined }, el("strong", {}, `${right ? words : "Not quite"}${won.xp ? ` +${won.xp} XP` : ""}`), more), go("Next", next, "white")].filter(Boolean),
       );

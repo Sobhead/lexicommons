@@ -19,7 +19,7 @@ import { conceptKind } from "../lang/form-concepts.js";
 import { formNow, formsReady, notesNow, notesReady } from "./notes.js";
 import { MORE_LESSONS, GAMES, beforeFirstWords, modeOf, planSession, setHearing, setRecorded, setWordHearing, setWordRecorded, slipInSteps, strayYouKnow, studyOverview } from "./plan.js";
 import { pathThing, taughtForm } from "./path.js";
-import { lessonsComing, onLessonsComing } from "./packs.js";
+import { allPacks, lessonsComing, onLessonsComing } from "./packs.js";
 import { getStudySettings } from "./settings.js";
 import { gamesSheet } from "./games-sheet.js";
 import * as voice from "./voice.js";
@@ -50,7 +50,7 @@ import { symbol } from "../lx/symbols.js";
 import { t } from "../lx/i18n.js";
 import { celebration, wordsKnown } from "../know/celebration-ui.js";
 import { deckStep } from "./deck-steps.js";
-import { cardRows, saidNoun, setLetterHearing, setSpeechHearing } from "./deck.js";
+import { cardRows, saidNoun, setLetterHearing, setSpeechHearing, teachesScript } from "./deck.js";
 import { keepNoteOnce, keepStorage } from "../shell/keep-here.js";
 import { bareChoice, gapMarks } from "./gap-marks.js";
 
@@ -942,6 +942,8 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     // What's said after the answer waits for it to pass (afterAnswerSound).
     const step = plan.steps[index];
     const won = game?.answer(outcome === "wrong" ? "wrong" : feedbackMeaning === "hint" ? "hint" : "right", { recall: isRecall(step), due: Boolean(current.due) && !step.again });
+    // Toward the day's quests (quests.js): letters are a script's cards, each of Match's pairs one.
+    if (game && outcome !== "wrong" && step.kind === "deck" && teachesScript(allPacks().find((pack) => pack.id === step.pack))) game.count("letters", step.entries?.length ?? 1);
     // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish.
     const answerSound = () => (outcome === "wrong" ? playSound("wrong") : (won?.combo ?? 0) < 2 ? playSound("right") : won.combo % 10 === 0 ? playSound("match-last") : playSound("match", { step: won.combo }));
     current.answerClear = sound && !skipped ? answerSound().clear : null;
@@ -2501,6 +2503,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     // (celebrate.js).
     if (!counted) {
       counted = true;
+      if (plan.lesson) game?.count("lessons");
       if (plan.lesson) finishedLesson(plan.lesson.id);
       else if (plan.practice) finishedPractice();
       else if (mode === "game") finishedGame();

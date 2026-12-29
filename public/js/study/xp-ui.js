@@ -9,6 +9,8 @@ import * as motion from "../lx/motion.js";
 import * as theme from "../lx/theme.js";
 import { readyTheme } from "../lx/theme-presets.js";
 import { play } from "../lx/sound.js";
+import { settleQuests } from "./quests-now.js";
+import { questLines, questsCard } from "./quests-ui.js";
 import { GOALS, setGoal, xpNow } from "./xp.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -84,6 +86,14 @@ function openGoals() {
   layer.lxOpen();
 }
 
+/** Tinta standing in an outfit, whatever it wears now. */
+export function outfitArt(id, size) {
+  const holder = el("span", { class: "lx-shop-tinta", "aria-hidden": "true" });
+  holder.innerHTML = outfitSvg(id, { palette: readInk(), size });
+  holder.firstElementChild.setAttribute("viewBox", "-68 -128 136 136");
+  return holder;
+}
+
 /** A boss (study/trial.js): Tinta in what it wears, in an ink of its own. */
 export function bossFace(boss, size) {
   const holder = el("span", { class: "lx-boss-face", "aria-hidden": "true" });
@@ -92,8 +102,9 @@ export function bossFace(boss, size) {
   return holder;
 }
 
-/** Home's card: today's ring, your level and how far the next one is. A press chooses the goal. Under it, the ways to the shop and the table. */
-export function xpCard(x = xpNow()) {
+/** Home's card: today's ring, your level and how far the next one is. A press chooses the goal. Under it today's quests
+ * (quests-now.js questsNow), then the ways to the shop and the table. */
+export function xpCard(x = xpNow(), quests = null) {
   const line = x.boost ? `⚡ Double XP until ${clock(x.boost)}` : x.today >= x.goal ? "Goal closed. Everything now is extra." : `${n(x.goal - x.today)} XP to close today's ring`;
   const card = el(
     "button",
@@ -105,6 +116,7 @@ export function xpCard(x = xpNow()) {
     "div",
     { class: "lx-xp-block" },
     card,
+    ...(quests ? [questsCard(quests)] : []),
     el(
       "div",
       { class: "lx-xp-doors" },
@@ -148,8 +160,13 @@ export function chestNode(chest, { heading = "You found a chest" } = {}) {
   return node;
 }
 
-/** A finished session's winnings (xpRun's finish()). */
-export function xpSummary({ earned, best, before, after, closedGoal, chest }) {
+/** A finished session's winnings (xpRun's finish()), with the quests it finished (paid once, however often its summary is drawn). */
+export function xpSummary(winnings) {
+  const { earned, best, before, after, closedGoal, chest } = winnings;
+  if (!winnings.quests) {
+    winnings.quests = settleQuests();
+    if (winnings.quests.length) play("day-counted", { afterSpeech: true });
+  }
   const up = after.level > before.level;
   const facts = [closedGoal ? "Daily goal closed 🎯" : after.today < after.goal ? `${n(after.goal - after.today)} XP to today's goal` : null, best >= 5 ? `Best combo ${best} 🔥` : null].filter(Boolean);
   const won = el("strong", { class: "lx-xp-won" });
@@ -161,6 +178,7 @@ export function xpSummary({ earned, best, before, after, closedGoal, chest }) {
     el("div", { class: "lx-xp-level" }, el("span", {}, up ? after.rank !== before.rank ? `Level ${after.level}: you're a ${after.rank} now 🎌` : `Level up! You're level ${after.level} 🎉` : `Level ${after.level}`), el("span", {}, `${n(after.into)}/${n(after.size)}`)),
     levelBar(after, up ? 0 : share(before.into, before.size)),
     ...(facts.length ? [el("p", { class: "lx-xp-line" }, facts.join(" · "))] : []),
+    ...questLines(winnings.quests),
     ...(chest ? [chestNode(chest)] : []),
   );
 }

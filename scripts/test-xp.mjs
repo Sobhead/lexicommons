@@ -44,7 +44,7 @@ X.setGoal(100);
 assert.equal(X.xpNow().goal, 100);
 // What it syncs, it takes; anything else it doesn't.
 const records = X.xpSync.records();
-assert.equal(Object.keys(records).length, 3);
+assert.equal(Object.keys(records).length, 4); // two sessions, the goal and the day's tally (study/quests.js)
 for (const [key, record] of Object.entries(records)) assert.ok(X.checkXpRecord(record, key), key);
 const day = S.dayKey();
 const id = "0123456789abcdef";

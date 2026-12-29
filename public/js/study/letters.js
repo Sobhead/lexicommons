@@ -6,6 +6,20 @@ export const letterUnit = (id) => `k:${DECK}/${id}`;
 /** A gold letter: known this well (scheduler.js levels: 3 is still known after ten days or so). */
 export const GOLD = 3;
 
+/** The big prizes of the letters page: every basic letter of a script gold leaves an outfit (never sold), and every letter there is, coins. */
+export const GRAND = [
+  { id: "letters/all-hira", name: "All basic hiragana", script: "hira", sort: "basic", pays: 500, outfit: "gradcap" },
+  { id: "letters/all-kata", name: "All basic katakana", script: "kata", sort: "basic", pays: 500, outfit: "topknot" },
+  { id: "letters/all", name: "Every single letter", pays: 1000 },
+];
+export const PRIZES = [
+  { id: "gradcap", outfit: "Graduation cap", how: "All hiragana gold" },
+  { id: "topknot", outfit: "Samurai topknot", how: "All katakana gold" },
+];
+/** The letters a big prize takes. */
+export const lettersOf = (grand) =>
+  [...(grand.script === "kata" ? [] : rowsOf(false)), ...(grand.script === "hira" ? [] : rowsOf(true))].filter((row) => !grand.sort || row.sort === grand.sort).flatMap((row) => row.cells.filter(Boolean));
+
 export const isKatakana = (text) => /^[ァ-ヺー]/.test(text);
 export const toHiragana = (text) => text.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 const toKatakana = (text) => text.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
