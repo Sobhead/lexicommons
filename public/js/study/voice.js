@@ -842,6 +842,8 @@ export function speakItem(item, { onWord, choice, rate: speed, lang } = {}) {
     return asSentence(playClipOr(clip.url, { spans: clip.words, rate: speed ?? rate(), onWord, said, lang: language }, fallback && { voice: fallback, text, words, said, lang: language }));
   }
   const device = deviceVoice(choice?.startsWith("device:") ? choice.slice(7) : undefined, lang);
+  const made = choice ? null : ttsClip(text, language);
+  if (made) return asSentence(playClipOr(made, { rate: speed ?? rate(), onWord, said, lang: language }, device && { voice: device, text, words, said, lang: language }));
   return asSentence(device ? playDevice(text, { voice: device, rate: speed ?? rate(), words, onWord, said, lang: language }) : null);
 }
 
@@ -856,11 +858,23 @@ export const sentencePlaying = () => Boolean(current?.sentence);
 // A kana letter's own recording inside this copy (public/audio/kana-ja/), so a letter is heard even where the phone's voice says nothing.
 const kanaClip = (text, lang) => (lang === "ja" && /^[ぁ-ゖァ-ヺ][ゃゅょャュョ]?$/.test(text) ? `/audio/kana-ja/${[...text].map((c) => c.codePointAt(0).toString(16)).join("-")}.mp3` : null);
 
+// This copy's own recordings of the Japanese packs' words and sentences (public/audio/ja/), for where the phone's voice says nothing.
+let jaClips = null;
+fetch("/audio/ja/index.json")
+  .then((res) => (res.ok ? res.json() : null))
+  .then((index) => (jaClips = index))
+  .catch(() => {});
+const ttsClip = (text, lang) => {
+  if (lang !== "ja" || !jaClips) return null;
+  const key = String(text).replace(/[\s　。、．.！!「」『』…]/g, "");
+  return Object.hasOwn(jaClips, key) ? `/audio/ja/${jaClips[key]}.mp3` : null;
+};
+
 /** Plays a plain card: its own sound on this device, else the device's voice reading its text. Returns { stop(), done } or null. */
 export function speakCard({ text, clip, lang }, { rate: speed, onWord } = {}) {
   const language = lang ?? learning();
   const device = deviceVoice(undefined, language);
-  const src = clip ? yourClipUrl(clip) : kanaClip(text, language);
+  const src = clip ? yourClipUrl(clip) : (kanaClip(text, language) ?? ttsClip(text, language));
   if (src) return asSentence(playClipOr(src, { rate: speed ?? rate(), said: [text], onWord, lang: language }, device && { voice: device, text, said: [text], lang: language }));
   return asSentence(device ? playDevice(text, { voice: device, rate: speed ?? rate(), said: [text], onWord, lang: language }) : null);
 }
@@ -892,5 +906,7 @@ function sayWord(said, lang) {
   const device = deviceVoice(undefined, lang);
   const clips = wordRecording(said, language);
   if (clips) return playWordClips(clips, { rate: rate(), lang: language }, device && { voice: device, text: said, said: [said], lang: language });
+  const made = ttsClip(said, language);
+  if (made) return playClipOr(made, { rate: rate(), said: [said], lang: language }, device && { voice: device, text: said, said: [said], lang: language });
   return device ? playDevice(said, { voice: device, rate: rate(), said: [said], lang: language }) : null;
 }
