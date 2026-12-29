@@ -26,6 +26,11 @@ export const LESSON_QUESTIONS = 15;
 export const FULL_UNIT_QUESTIONS = 25;
 /** Questions in a lesson of one idea: nothing new to learn by heart, so fewer. */
 export const IDEA_QUESTIONS = 10;
+/** Japanese's lessons go gently (this copy's own): one point each, so fewer questions, and every new word by itself before it's in a sentence. */
+const GENTLE = new Set(["ja"]);
+const gentleQuestions = (lesson) => (lesson.things.length > 3 ? 12 : 10);
+/** The little words that mean something only in a sentence, so they're met in one. */
+const LITTLE = new Set(["は", "を", "が", "に", "で", "と", "も", "の", "か", "へ", "から", "まで", "より", "や", "よ", "ね"]);
 /** Sentences a lesson of one idea asks on: its own, then others that show the idea. */
 const IDEA_SENTENCES = 8;
 /** Pictures a picture question needs on the screen, the right one included; with fewer, its words stand alone. */
@@ -249,7 +254,7 @@ function taughtOn(lessons) {
  * A lesson's questions, for what's left of it. ctx: the plan's context (known, st, byId, hears, canHear); allowed: the games on.
  * Returns the steps, or [] when there's nothing left to teach in it.
  */
-export function lessonSteps(lesson, lessons, ctx, { allowed = null, count = lesson.full ? FULL_UNIT_QUESTIONS : lesson.kind === "idea" ? IDEA_QUESTIONS : LESSON_QUESTIONS, fill = null } = {}) {
+export function lessonSteps(lesson, lessons, ctx, { allowed = null, count = lesson.full ? FULL_UNIT_QUESTIONS : lesson.kind === "idea" ? IDEA_QUESTIONS : GENTLE.has(contentLanguage()) ? gentleQuestions(lesson) : LESSON_QUESTIONS, fill = null } = {}) {
   const can = (kind) => !allowed || allowed.includes(kind);
   const pool = poolOf(lesson, lessons, ctx);
   const entry = (thing) => pool.find((one) => one.key === (thing.lemma ?? thing.phrase)) ?? { key: thing.lemma ?? thing.phrase, thing, own: true, ...shownThing(thing) };
@@ -476,10 +481,11 @@ export function lessonSteps(lesson, lessons, ctx, { allowed = null, count = less
   };
 
   // The first things: up to 3 shown alone, things you can see first.
-  const concrete = todo.filter((thing) => !thing.formOnly && (thing.article || thing.picture || thing.phrase));
+  const gentle = GENTLE.has(contentLanguage());
+  const concrete = todo.filter((thing) => !thing.formOnly && (gentle ? !LITTLE.has(thing.lemma) : thing.article || thing.picture || thing.phrase));
   let opened = 0;
   for (const thing of concrete) {
-    if (opened >= 3) break;
+    if (opened >= (gentle ? 4 : 3)) break;
     const step = can("see") ? seeStep(entry(thing), pool, { isNew: true }) : null;
     if (!step) continue;
     push(step);
@@ -489,7 +495,7 @@ export function lessonSteps(lesson, lessons, ctx, { allowed = null, count = less
   // Then one at a time: a sentence that's otherwise known (up to two new things at once, as "Ik drink" comes), else the thing alone.
   let conceptShown = !lesson.concept;
   for (let guard = 0; guard < 24 && todo.some((thing) => !seen.has(thing.unit)) && steps.length < count + 3; guard++) {
-    const opening = sentences.map((item) => ({ item, news: unseenIn(item) })).filter((one) => one.news.length >= 1 && one.news.length <= 2).sort((a, b) => a.news.length - b.news.length || a.item.words.length - b.item.words.length)[0];
+    const opening = sentences.map((item) => ({ item, news: unseenIn(item) })).filter((one) => one.news.length >= 1 && one.news.length <= (gentle ? 1 : 2)).sort((a, b) => a.news.length - b.news.length || a.item.words.length - b.item.words.length)[0];
     if (opening && can("translate")) {
       for (const thing of opening.news) seen.add(thing.unit);
       const news = opening.news.map((thing) => thing.lemma ?? thing.phrase);

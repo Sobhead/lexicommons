@@ -133,7 +133,9 @@ function withNewIdeas(lessons, lang) {
   const seen = seenOn(lang);
   if (seen !== undefined) {
     const known = new Set(seen);
-    const fresh = lessons.filter((lesson) => !known.has(lesson.id) && lesson.concept && anchorOf(lang, `lesson:${lesson.id}`) === undefined);
+    // (Not a piece a longer lesson was split into, l000-b out of l000: it stays before the rest of it, behind you if that is.)
+    const piece = (lesson) => /-[a-c]$/.test(lesson.id) && lessons.some((one) => one.id === lesson.id.slice(0, -2));
+    const fresh = lessons.filter((lesson) => !known.has(lesson.id) && !piece(lesson) && lesson.concept && anchorOf(lang, `lesson:${lesson.id}`) === undefined);
     if (fresh.length) {
       const finished = lessonsFinished();
       const marked = new Set(markedOn(lang));

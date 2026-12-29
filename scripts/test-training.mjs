@@ -93,9 +93,9 @@ for (const one of kanji) {
 }
 assert.equal(new Set(kanji.map((one) => one.means + one.kana)).size, 100, "two kanji the trainer asks for in the same words");
 
-// The themed packs: each sentence made of its own lesson's words, the lessons' before it, and the first 20 lessons'; each recorded both ways.
+// The themed packs: each sentence made of its own lesson's words, the lessons' before it, and the first 27 lessons'; each recorded both ways.
 const path = JSON.parse(await readFile(new URL("../packs/path-ja.json", import.meta.url), "utf8"));
-const early = new Set(path.lessons.slice(0, 20).flatMap((lesson) => lesson.words.map((word) => word.lemma)));
+const early = new Set(path.lessons.slice(0, 27).flatMap((lesson) => lesson.words.map((word) => word.lemma)));
 for (const id of ["food", "games", "anime", "travel"]) {
   const pack = JSON.parse(await readFile(new URL(`../packs/path-ja-${id}.json`, import.meta.url), "utf8"));
   const items = new Map(pack.items.map((item) => [item.id, item]));
@@ -113,6 +113,25 @@ for (const id of ["food", "games", "anime", "travel"]) {
       await access(new URL(`../public/audio/en/${createHash("sha256").update(`en:${item.means}`).digest("hex").slice(0, 12)}.mp3`, import.meta.url));
     }
     for (const word of fresh) assert.ok(used.has(word), `${id} ${lesson.id}: ${word} is taught and never used`);
+  }
+}
+// The path's own lessons (1.2.4): one point each. No lesson brings more than 4 new things, a word is taught before a sentence uses it, a lesson
+// that was split keeps its last part under its old id (so what you finished stays finished), and every sentence is said out loud.
+{
+  const items = new Map(path.items.map((item) => [item.id, item]));
+  const ids = new Set(path.lessons.map((lesson) => lesson.id));
+  const met = new Set();
+  for (const lesson of path.lessons) {
+    const fresh = lesson.words.map((word) => word.lemma).filter((lemma) => !met.has(lemma));
+    assert.ok(fresh.length <= 4, `${lesson.id} teaches ${fresh.length} new things`);
+    for (const lemma of fresh) met.add(lemma);
+    if (/-[a-c]$/.test(lesson.id)) assert.ok(ids.has(lesson.id.slice(0, -2)), `${lesson.id} has no last part`);
+    // The very first is the drinks alone: its sentence comes with the next.
+    if (lesson.id !== "l000-a") for (const id of lesson.items) for (const { lemma } of items.get(id).words) if (lemma) assert.ok(met.has(lemma), `${lesson.id} ${id}: ${lemma} hasn't come up yet`);
+  }
+  for (const item of path.items) {
+    assert.ok(clips[item.text.replace(/[。、]/g, "")], `${item.text} isn't recorded`);
+    await access(new URL(`../public/audio/en/${createHash("sha256").update(`en:${item.means}`).digest("hex").slice(0, 12)}.mp3`, import.meta.url));
   }
 }
 console.log("test-training: all passed");
