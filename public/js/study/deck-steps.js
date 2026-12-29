@@ -267,7 +267,7 @@ export function deckStep(step, s) {
         onTap: (text, side) => {
           if (side !== "nl") return;
           const entry = byFront.get(text);
-          s.sayTapped(text, { say: entry?.sound ? () => voice.speakCard({ text, clip: entry.sound, lang }) : null });
+          s.sayTapped(text, { say: entry?.sound || script ? () => voice.speakCard({ text, clip: entry?.sound, lang }) : null });
         },
         onDone: ({ misses }) => {
           if (s.current().answered) return;

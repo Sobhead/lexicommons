@@ -853,11 +853,15 @@ const asSentence = (sound) => {
 /** Whether a sentence or a card is playing now (not a word by itself). */
 export const sentencePlaying = () => Boolean(current?.sentence);
 
+// A kana letter's own recording inside this copy (public/audio/kana-ja/), so a letter is heard even where the phone's voice says nothing.
+const kanaClip = (text, lang) => (lang === "ja" && /^[ぁ-ゖァ-ヺ][ゃゅょャュョ]?$/.test(text) ? `/audio/kana-ja/${[...text].map((c) => c.codePointAt(0).toString(16)).join("-")}.mp3` : null);
+
 /** Plays a plain card: its own sound on this device, else the device's voice reading its text. Returns { stop(), done } or null. */
 export function speakCard({ text, clip, lang }, { rate: speed, onWord } = {}) {
   const language = lang ?? learning();
   const device = deviceVoice(undefined, language);
-  if (clip) return asSentence(playClipOr(yourClipUrl(clip), { rate: speed ?? rate(), said: [text], onWord, lang: language }, device && { voice: device, text, said: [text], lang: language }));
+  const src = clip ? yourClipUrl(clip) : kanaClip(text, language);
+  if (src) return asSentence(playClipOr(src, { rate: speed ?? rate(), said: [text], onWord, lang: language }, device && { voice: device, text, said: [text], lang: language }));
   return asSentence(device ? playDevice(text, { voice: device, rate: speed ?? rate(), said: [text], onWord, lang: language }) : null);
 }
 
