@@ -94,9 +94,11 @@ const START_H = 60;
 const ideaOf = (lesson) => lesson.concept?.name ?? null;
 /** Its idea under its title: a finished lesson's, and a lesson of one idea's in every state (it has no words; its idea is what it teaches). */
 const ideaShown = (lesson) => (lesson.state === "done" || lesson.kind === "idea" ? ideaOf(lesson) : null);
+/** A lesson's title as its stop has it: its number in its unit first, and a check once it's done. */
+const shownTitle = (lesson) => `${lesson.k ? `${lesson.k}. ` : ""}${lesson.title}${lesson.state === "done" ? "\u00a0✓" : ""}`;
 function labelSize(lesson, width) {
-  if (lesson.state === "here") return { h: linesOf(lesson.title, narrow ? FONT.hereNarrow : FONT.here, width) * (narrow ? LINE.hereNarrow : LINE.here) + 12 + START_H };
-  const title = linesOf(lesson.title, FONT.title, width) * LINE.title;
+  if (lesson.state === "here") return { h: linesOf(shownTitle(lesson), narrow ? FONT.hereNarrow : FONT.here, width) * (narrow ? LINE.hereNarrow : LINE.here) + 12 + START_H };
+  const title = linesOf(shownTitle(lesson), FONT.title, width) * LINE.title;
   const idea = ideaShown(lesson) ? 2 + linesOf(ideaShown(lesson), FONT.idea, width) * LINE.idea : 0;
   if (lesson.state === "done") return { h: title + (wordsThatFit(lesson.words, width).length ? 2 + LINE.sub : 0) + idea };
   if (lesson.state === "skipped") return { h: title + idea + 2 + LINE.sub };
@@ -152,6 +154,14 @@ export function pathPageTake(page, { upTo = 40, moreLessons, open = null } = {})
     const coming = lessonsComing();
     const { lessons, at, more } = coming ? { lessons: [], at: 0, more: false } : pathOverview(shown);
     hadLessons = lessons.length > 0;
+    // Each lesson's number in its unit, as Study and the lesson itself say it.
+    const counts = new Map();
+    for (const lesson of lessons) {
+      if (lesson.full) continue;
+      const unit = lesson.unit?.id ?? "";
+      counts.set(unit, (counts.get(unit) ?? 0) + 1);
+      lesson.k = counts.get(unit);
+    }
     const width = Math.min(scroller.clientWidth || innerWidth, 560);
     const gap = lessons.find((lesson) => lesson.state === "skipped" && !lesson.full) ?? null;
     const here = lessons[at] ?? null;
@@ -705,13 +715,13 @@ function stopNode(unit, stop, S, { onOpen, onStart }) {
       ? el(
           "div",
           { class: "lx-ps-label lx-here", "data-side": side },
-          el("span", { class: "lx-here-title" }, lesson.title),
+          el("span", { class: "lx-here-title" }, shownTitle(lesson)),
           ui.button("Start", { variant: "go", size: "lg", block: true, onclick: () => onStart(lesson) }),
         )
       : el(
           "div",
           { class: "lx-ps-label", "data-side": side, "data-state": lesson.state, onclick: () => onOpen(node) },
-          el("span", { class: "lx-ps-title" }, lesson.title),
+          el("span", { class: "lx-ps-title" }, shownTitle(lesson)),
           lesson.state === "done" && wordsThatFit(lesson.words, label.w).length ? el("span", { class: "lx-ps-words", lang: contentLanguage() }, wordsThatFit(lesson.words, label.w).join(" · ")) : null,
           idea ? el("span", { class: "lx-ps-idea" }, idea) : null,
           lesson.state === "skipped" ? el("span", { class: "lx-ps-sub" }, "Skipped") : null,

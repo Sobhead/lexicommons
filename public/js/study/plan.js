@@ -1309,6 +1309,9 @@ const lessonDone = (lesson, ctx, finished) => {
   if (fresh / own.length > LEARNED_ELSEWHERE) return false;
   return !own.some((thing) => unitEvidence(thing.unit, contentLanguage()).some((row) => ["see", "word", "type-word", "say-word", "repeat-word", "translate"].includes(row.activity)));
 };
+/** Where a lesson is, in words: "Unit 1 · Lesson 2". */
+const placeName = (lesson) =>
+  lesson.full ? "Whole unit" : lesson.chosen && lesson.inUnit ? `${lesson.unit.title} · Lesson ${lesson.inUnit.toLocaleString()}` : lesson.inUnit ? `Unit ${lesson.unitN.toLocaleString()} · Lesson ${lesson.inUnit.toLocaleString()}` : `Lesson ${lesson.n.toLocaleString()}`;
 /** The next lesson from where you are: what "Learn something new" opens. null when you've reached the end. */
 function nextLesson(ctx, lessons) {
   const finished = doneMarks();
@@ -1853,7 +1856,7 @@ export function studyOverview(now = Date.now()) {
     practicedToday: practicedToday(now),
     firstTime,
     practice: questions ? { questions, minutes: Math.max(1, Math.round((questions * SECONDS_A_QUESTION) / 60)) } : null,
-    lesson: lesson ? { id: lesson.id, title: lesson.title, n: lesson.n ?? null, full: Boolean(lesson.full), name: lesson.full ? lesson.title : `Lesson ${(lesson.inUnit ?? lesson.n).toLocaleString()}: ${lesson.title}`, place: lesson.full ? "Whole unit" : lesson.chosen && lesson.inUnit ? `${lesson.unit.title} · Lesson ${lesson.inUnit.toLocaleString()}` : lesson.inUnit ? `Unit ${lesson.unitN.toLocaleString()} · Lesson ${lesson.inUnit.toLocaleString()}` : `Lesson ${lesson.n.toLocaleString()}`, newThings: asked, minutes: lesson.full ? 7 : lesson.kind === "idea" ? 3 : 4, worked: Boolean(lesson.worked), ...(lesson.packName ? { wordsFrom: lesson.packName } : {}), kind: lesson.kind, teaches: lesson.teaches } : null,
+    lesson: lesson ? { id: lesson.id, title: lesson.title, n: lesson.n ?? null, full: Boolean(lesson.full), name: lesson.full ? lesson.title : `Lesson ${(lesson.inUnit ?? lesson.n).toLocaleString()}: ${lesson.title}`, place: placeName(lesson), newThings: asked, words: lesson.full ? [] : lesson.things.filter((thing) => !thing.formOnly).map((thing) => thing.text), minutes: lesson.full ? 7 : lesson.kind === "idea" ? 3 : 4, worked: Boolean(lesson.worked), ...(lesson.packName ? { wordsFrom: lesson.packName } : {}), kind: lesson.kind, teaches: lesson.teaches } : null,
     // Every few practices, and not on every one after that: said and let go.
     // (Not once the day's new words are done: daily.js.)
     words,
@@ -1941,7 +1944,7 @@ function plannedSession(mode, arg, now) {
     const allowed = allWays.filter((way) => settings.quick.include[way]);
     const steps = lessonSteps(lesson, lessons, ctx, { allowed, fill: (item, options) => fillChoices(item, { known: ctx.known, seen: formsSeen(ctx, lesson), ...options }) });
     let pool = null;
-    return { title: lesson.title, steps, lessonPool: () => (pool ??= poolOf(lesson, lessons, ctx)), lesson: { id: lesson.id, title: lesson.title, n: lesson.n ?? null, full: Boolean(lesson.full), worked: Boolean(lesson.worked), units: lesson.things.map((thing) => thing.unit), idea: lesson.teaches?.idea ?? null }, retries: true };
+    return { title: lesson.title, steps, lessonPool: () => (pool ??= poolOf(lesson, lessons, ctx)), lesson: { id: lesson.id, title: lesson.title, n: lesson.n ?? null, place: placeName(lesson), full: Boolean(lesson.full), worked: Boolean(lesson.worked), units: lesson.things.map((thing) => thing.unit), idea: lesson.teaches?.idea ?? null }, retries: true };
   }
   if (mode === "frequent") {
     // The most common words you haven't studied yet.

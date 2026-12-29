@@ -1,6 +1,16 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.2.6",
+    name: "Know where you are",
+    notes: [
+      "Every lesson has a number and a name: on Study, on the path and at the top while you play",
+      "Finished lessons get a check, and the end of a lesson says what's next",
+      "Start lessons over: Settings → Study. Letters, kanji, XP, coins and streak stay, and you can bring your old lessons back",
+      "Short words are recorded again at a normal pace, not dragged out",
+    ],
+  },
+  {
     version: "1.2.5",
     name: "A real voice",
     notes: [

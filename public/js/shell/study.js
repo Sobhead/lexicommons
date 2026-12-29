@@ -148,7 +148,19 @@ function studyHome(page) {
   const lesson = coming
     ? heldDoor()
     : study.lesson && (!study.practice || !study.writtenEnd)
-      ? studyDoor({ door: "lesson", art: "learn", title: study.practice ? "A new lesson" : "Your first lesson", sub: instead ? [study.lesson.title, el("span", { class: "lx-door-note" }, navigator.onLine === false ? `${learningName()}'s lessons need a connection the first time.` : `${learningName()}'s lessons haven't downloaded yet.`)] : study.words.goal ? [study.lesson.title, el("span", { class: "lx-door-note" }, study.words.reached ? `${study.words.goal} new words today\u00a0✓` : `${study.words.done} of ${study.words.goal} new words today`)] : study.lesson.title, href: "#study/session/lesson" })
+      ? studyDoor({
+          door: "lesson",
+          art: "learn",
+          kicker: study.lesson.place,
+          title: study.lesson.title,
+          sub: instead
+            ? el("span", { class: "lx-door-note" }, navigator.onLine === false ? `${learningName()}'s lessons need a connection the first time.` : `${learningName()}'s lessons haven't downloaded yet.`)
+            : [
+                study.lesson.words.length ? el("span", { class: "lx-door-note", lang: learning() }, study.lesson.words.slice(0, 4).join(" · ")) : null,
+                study.words.goal ? el("span", { class: "lx-door-note" }, study.words.reached ? `${study.words.goal} new words today\u00a0✓` : `${study.words.done} of ${study.words.goal} new words today`) : `About ${study.lesson.minutes} min`,
+              ].filter(Boolean),
+          href: "#study/session/lesson",
+        })
       : null;
   const quietRow = (name, options) => ui.listRow({ ...options, art: symbol(name, { size: 24 }) });
   // Study a topic's covers, loaded now, so its sheet draws them in its first frame.

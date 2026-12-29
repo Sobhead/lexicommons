@@ -2,7 +2,7 @@
 // that are stored (what you've learned comes from the evidence). Kept on this device and synced through your own storage (kind "path"), newest wins.
 
 import { registerSync } from "../sync.js";
-import { setPlaced } from "./progress.js";
+import { setPlaced, setRestarted } from "./progress.js";
 import { CHARACTERS, ROMANIZATIONS } from "./script.js";
 import { sampleKey } from "./sample-mode.js";
 
@@ -19,10 +19,19 @@ function load() {
 }
 let places = load();
 let applying = false;
+/** When you started a language's lessons over (0: never, or taken back): what you'd finished and answered before it doesn't count. */
+export function restartOn(lang) {
+  return places[lang]?.restart?.at ?? 0;
+}
 // A placement's seeds go to the evidence (progress.js setPlaced: the things it put down as known) whenever the record changes, here or from
 // another device, and when it's taken back; at the start, from what's kept.
 let told = new Set();
+let toldRestarts = new Set();
 function tellPlaced() {
+  const restarted = Object.keys(places).filter((lang) => restartOn(lang));
+  for (const lang of restarted) setRestarted(lang, restartOn(lang));
+  for (const lang of toldRestarts) if (!restarted.includes(lang)) setRestarted(lang, 0);
+  toldRestarts = new Set(restarted);
   const now = new Set();
   for (const [lang, entry] of Object.entries(places)) {
     const placed = entry?.placement?.placed;
@@ -85,6 +94,25 @@ export const placeSnapshot = (lang) => JSON.parse(JSON.stringify({ lesson: place
 /** Puts back a language's place and placement as placeSnapshot had them: an Undo. The rest of what's kept (marks, anchors) stays as it is now. */
 export function restorePlace(lang, snapshot) {
   places[lang] = { ...places[lang], at: Date.now(), lesson: snapshot?.lesson ?? null, placement: snapshot?.placement ?? null };
+  save();
+}
+
+/**
+ * Starts a language's lessons over: lesson 1 next, its lessons not done and their words new again (progress.js setRestarted, done.js
+ * lessonsFinished). Nothing is deleted: what was there is kept in the record for undoRestart, which may come any time after.
+ */
+export function restart(lang, at = Date.now()) {
+  const was = places[lang]?.restart?.was ?? { lesson: placeOn(lang), marked: markedOn(lang), placement: placementOn(lang) };
+  places[lang] = { ...places[lang], at, lesson: null, marked: [], placement: null, restart: { at, was } };
+  save();
+}
+
+/** Takes a start over back: what you'd finished and learned before it counts again, with what you've done since. */
+export function undoRestart(lang) {
+  const was = places[lang]?.restart?.was;
+  if (!was) return;
+  const { restart: _, ...rest } = places[lang];
+  places[lang] = { ...rest, at: Date.now(), lesson: was.lesson ?? null, marked: [...new Set([...(was.marked ?? []), ...markedOn(lang)])], placement: was.placement ?? null };
   save();
 }
 
@@ -162,6 +190,13 @@ function placementFrom(value) {
   };
 }
 
+// A start over as another device sent it: its moment, and what was there before, or nothing.
+function restartFrom(value) {
+  if (!value || typeof value !== "object" || !Number.isFinite(value.at) || value.at <= 0) return null;
+  const was = value.was && typeof value.was === "object" ? value.was : {};
+  return { at: value.at, was: { lesson: typeof was.lesson === "string" ? was.lesson : null, marked: strings(was.marked, 1000), placement: placementFrom(was.placement) } };
+}
+
 /** Its sync kind (sync.js), exported so a test can apply a record as another device would send it. */
 export const pathSync = {
   id: "path",
@@ -169,7 +204,7 @@ export const pathSync = {
   icon: "target",
   counted: (n) => `${n.toLocaleString()} ${n === 1 ? "language" : "languages"}`,
   records() {
-    return Object.fromEntries(Object.entries(places).map(([lang, p]) => [lang, { at: p.at, value: { lesson: p.lesson, ...(p.marked?.length ? { marked: p.marked } : {}), ...(p.anchors ? { anchors: p.anchors } : {}), ...(p.seen?.length ? { seen: p.seen } : {}), ...(p.placement ? { placement: p.placement } : {}) } }]));
+    return Object.fromEntries(Object.entries(places).map(([lang, p]) => [lang, { at: p.at, value: { lesson: p.lesson, ...(p.marked?.length ? { marked: p.marked } : {}), ...(p.anchors ? { anchors: p.anchors } : {}), ...(p.seen?.length ? { seen: p.seen } : {}), ...(p.placement ? { placement: p.placement } : {}), ...(p.restart ? { restart: p.restart } : {}) } }]));
   },
   check: (record, key) => typeof key === "string" && /^[a-zA-Z-]{2,16}$/.test(key) && Number.isFinite(record?.at) && (record?.value?.lesson === null || typeof record?.value?.lesson === "string"),
   apply(newer) {
@@ -181,7 +216,8 @@ export const pathSync = {
       const seen = [...new Set([...(places[lang]?.seen ?? []), ...(Array.isArray(record.value.seen) ? record.value.seen.filter((id) => typeof id === "string") : [])])];
       // A record from a device that keeps no placement (one from before them) says nothing of it: this device's stays. Taking one back is placed: null.
       const placement = record.value.placement === undefined ? (places[lang]?.placement ?? null) : placementFrom(record.value.placement);
-      places[lang] = { at: record.at, lesson: record.value.lesson, ...(Array.isArray(record.value.marked) ? { marked: record.value.marked.filter((id) => typeof id === "string") } : {}), ...(Object.keys(anchors).length ? { anchors } : {}), ...(seen.length ? { seen } : {}), ...(placement ? { placement } : {}) };
+      const started = restartFrom(record.value.restart);
+      places[lang] = { at: record.at, lesson: record.value.lesson, ...(Array.isArray(record.value.marked) ? { marked: record.value.marked.filter((id) => typeof id === "string") } : {}), ...(Object.keys(anchors).length ? { anchors } : {}), ...(seen.length ? { seen } : {}), ...(placement ? { placement } : {}), ...(started ? { restart: started } : {}) };
     }
     applying = true;
     try {

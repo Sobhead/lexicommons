@@ -29,7 +29,7 @@ import { anyTokenEditor, colourEditor, cssEditor, flagPicker, imageEditor, impor
 import { lookToast } from "./look-watch.js";
 import { getSyncStatus, onSyncStatus, sourceLabel, syncNow } from "../lx/look-sync.js";
 import { ITEMS, contentLanguage } from "../study/content.js";
-import { placementOn } from "../study/path-place.js";
+import { placementOn, restart, restartOn, undoRestart } from "../study/path-place.js";
 import { clearPlacement, courseHere, undoPlacement } from "../study/placement.js";
 import { allEvidence, clearedProgress, clearProgress, UNDO_CLEAR_DAYS, undoClear } from "../study/progress.js";
 import { clearPacks, packsOff, yourPacks } from "../study/packs.js";
@@ -767,12 +767,58 @@ function placementGroup() {
   return [group, msg];
 }
 
+// Start a language's lessons over: lesson 1 next and its words new again, with the way back as long as you like (nothing is deleted). Drawn again in
+// place, with its own message right under it.
+function restartGroup() {
+  const lang = contentLanguage();
+  const msg = message();
+  const day = (at) => new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const draw = () => {
+    const at = restartOn(lang);
+    return ui.group("Your lessons", [
+      twoStepRow({
+        icon: "refresh",
+        title: "Start lessons over",
+        sub: "Back to lesson 1. Your letters, kanji, XP, coins and streak stay.",
+        confirm: "Press again to start over",
+        action: async () => {
+          restart(lang);
+          redraw();
+          msg.say("Done. Lesson 1 is next.", "right");
+        },
+      }),
+      ...(at
+        ? [
+            ui.listRow({
+              icon: "clock",
+              title: "Bring my old lessons back",
+              sub: `As they were before you started over on ${day(at)}`,
+              onclick: () => {
+                undoRestart(lang);
+                redraw();
+                msg.say("Your old lessons are back.", "right");
+              },
+            }),
+          ]
+        : []),
+    ]);
+  };
+  let group = draw();
+  const redraw = () => {
+    const next = draw();
+    group.replaceWith(next);
+    group = next;
+  };
+  return [group, msg];
+}
+
 function studyMenu(page) {
   const s = getStudySettings();
   const msg = message();
   page.replaceChildren(
     ui.pageTitle("Study"),
     ...(placementGroup() ?? []),
+    ...restartGroup(),
     // The 6 Nov audit: Quick session's row went with its entry (More ways), Streak's page opens from Home's streak; resetting is this page's.
     ui.group(null, [
       ui.listRow({ title: "Practice", value: `${s.practice.minutes} min`, href: "#settings/study/practice" }),

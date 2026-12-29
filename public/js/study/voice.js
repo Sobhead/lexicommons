@@ -859,11 +859,19 @@ export const sentencePlaying = () => Boolean(current?.sentence);
 const kanaClip = (text, lang) => (lang === "ja" && /^[ぁ-ゖァ-ヺ][ゃゅょャュョ]?$/.test(text) ? `/audio/kana-ja/${[...text].map((c) => c.codePointAt(0).toString(16)).join("-")}.mp3` : null);
 
 // This copy's own recordings of the Japanese packs' words and sentences (public/audio/ja/), for where the phone's voice says nothing.
+// (Read again when the app comes back into view after a while: an update can record them again under new names, and an app left open would go on
+// asking for the old ones and get the phone's own voice instead.)
 let jaClips = null;
-fetch("/audio/ja/index.json")
-  .then((res) => (res.ok ? res.json() : null))
-  .then((index) => (jaClips = index))
-  .catch(() => {});
+let jaAsked = 0;
+const readJaClips = () => {
+  jaAsked = Date.now();
+  fetch("/audio/ja/index.json")
+    .then((res) => (res.ok ? res.json() : null))
+    .then((index) => index && (jaClips = index))
+    .catch(() => {});
+};
+readJaClips();
+globalThis.document?.addEventListener?.("visibilitychange", () => document.visibilityState === "visible" && Date.now() - jaAsked > 300_000 && readJaClips());
 const ttsClip = (text, lang) => {
   if (lang !== "ja" || !jaClips) return null;
   const key = String(text).replace(/[\s　。、．.！!「」『』…]/g, "");

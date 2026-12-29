@@ -143,7 +143,7 @@ function pickNext({ open, now, letters = "off" }) {
   const study = studyOverview(now);
   // The day's new words (study/daily.js): once they're done, nothing new is offered; until then, after the day's practice, the lesson is next.
   const { words } = study;
-  const learn = study.lesson && !words?.reached ? { text: t("home.learnSomethingNew", { title: study.lesson.title }), href: "#study/session/lesson?from=today" } : null;
+  const learn = study.lesson && !words?.reached ? { text: t("home.learnSomethingNew", { title: study.lesson.name }), href: "#study/session/lesson?from=today" } : null;
   // The same one thing as Study: with nothing taught yet, a first lesson; after that, practice.
   if (study.firstTime && study.lesson) {
     // What the device has offered because the language's lessons didn't come (offline, a failed download, or past lessonsComing's wait): said plainly.
@@ -158,7 +158,7 @@ function pickNext({ open, now, letters = "off" }) {
       kicker: t("home.yourFirstLesson"),
       lessonId: study.lesson.id,
       title: study.lesson.title,
-      meta: instead ? (navigator.onLine === false ? t("home.lessonsNeedAConnection", { language }) : t("home.lessonsNotDownloaded", { language })) : t("home.aboutMin", { minutes: study.lesson.minutes }),
+      meta: instead ? (navigator.onLine === false ? t("home.lessonsNeedAConnection", { language }) : t("home.lessonsNotDownloaded", { language })) : `${study.lesson.place} · ${t("home.aboutMin", { minutes: study.lesson.minutes })}`,
       action: { label: t("home.start"), icon: "play", href: "#study/session/lesson?from=today" },
       ...(script ? { secondary: { text: t("home.lettersFirst", { name: script.pack.name }), href: `#study/session/deck/${encodeURIComponent(script.pack.id)}?from=today` } } : lettersHeld ? { secondary: { held: true } } : {}),
     };
@@ -181,7 +181,7 @@ function pickNext({ open, now, letters = "off" }) {
       lessonId: study.lesson.id,
       kicker: t("home.newWordsToday", { done: words.done, goal: words.goal }),
       title: study.lesson.title,
-      meta: t("home.aboutMin", { minutes: study.lesson.minutes }),
+      meta: `${study.lesson.place} · ${t("home.aboutMin", { minutes: study.lesson.minutes })}`,
       action: { label: t("home.start"), icon: "play", href: "#study/session/lesson?from=today" },
       secondary: { text: t("home.practiceAgain"), href: "#study/session/practice?from=today" },
     };

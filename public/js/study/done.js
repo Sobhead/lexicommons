@@ -14,6 +14,7 @@ import { evidenceBefore, evidenceSince, onProgressChange } from "./progress.js";
 import { addDays, checkRecord, dayKey, recordKey, streakOf } from "../know/streak.js";
 import { registerSync } from "../sync.js";
 import { freezeDays } from "./xp.js";
+import { restartOn } from "./path-place.js";
 import { sampleKey } from "./sample-mode.js";
 
 /** The log's keys, as yours are named (the sample learner's are its own: sample-mode.js). */
@@ -84,19 +85,39 @@ function finished(kind, id, at = Date.now()) {
   return true;
 }
 
+// The language a lesson is in, by its pack's id ("path-ja-food/l1": ja), as far as its lessons were ever started over (path-place.js restart).
+const startedOver = (id) => {
+  const lang = /^[a-z]+-([a-z]{2,3}(?:-[A-Z][a-z]+)?)[-/]/.exec(id)?.[1];
+  return lang ? restartOn(lang) : 0;
+};
+// A lesson's id in the log. Done again after its lessons were started over, it's kept beside the first time under its id and that moment
+// ("path-ja/l000@<when>"), so the first time is still there for an Undo.
+const lessonIn = (key) => decodeURIComponent(key.slice(7)).replace(/@[0-9a-z]+$/, "");
+/** The lesson a thing's key ("lesson:<id>") is of. */
+export const lessonOfKey = lessonIn;
 /** A lesson finished, once each however often it's done: what the path goes by. */
-export const finishedLesson = (id, at = Date.now()) => finished("lesson", encodeURIComponent(id), at) || finished("session", hex16(), at);
+export function finishedLesson(id, at = Date.now()) {
+  const over = startedOver(id);
+  const first = log.things[`lesson:${encodeURIComponent(id)}`];
+  return finished("lesson", encodeURIComponent(first && first.at < over ? `${id}@${over.toString(36)}` : id), at) || finished("session", hex16(), at);
+}
+// The lessons in the log that count: those finished since their language's lessons were last started over.
+const lessonThings = () =>
+  Object.entries(log.things)
+    .filter(([key]) => key.startsWith("lesson:"))
+    .map(([key, thing]) => ({ id: lessonIn(key), at: thing.at }))
+    .filter(({ id, at }) => at >= startedOver(id));
 
 /** A practice finished. */
 export const finishedPractice = (at = Date.now()) => finished("practice", hex16(), at);
 
 /** The lessons you've finished, by id. */
-export const lessonsFinished = () => new Set(Object.keys(log.things).filter((key) => key.startsWith("lesson:")).map((key) => decodeURIComponent(key.slice(7))));
+export const lessonsFinished = () => new Set(lessonThings().map(({ id }) => id));
 
 /** The lesson finished last (its first time), by id; null with none. */
 export function lastLessonFinished() {
   let last = null;
-  for (const [key, thing] of Object.entries(log.things)) if (key.startsWith("lesson:") && (!last || thing.at > last.at)) last = { id: decodeURIComponent(key.slice(7)), at: thing.at };
+  for (const one of lessonThings()) if (!last || one.at > last.at) last = one;
   return last?.id ?? null;
 }
 

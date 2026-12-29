@@ -7,12 +7,12 @@ import { edge } from "../lx/edge.js";
 import { hopWhenSeen } from "./strip-hop.js";
 
 /** A way in. door: "practice" or "lesson"; a lesson is a ticket, because a lesson is something you spend (docs/design-bible.md, Off shapes). */
-export function studyDoor({ door, art, title, sub, href }) {
+export function studyDoor({ door, art, kicker, title, sub, href }) {
   const node = el(
     "a",
     { part: "study-door", "data-door": door, href },
     symbol(art, { size: 88 }),
-    el("span", { class: "lx-door-words" }, el("span", { class: "lx-door-title" }, title), el("span", { class: "lx-door-sub" }, sub)),
+    el("span", { class: "lx-door-words" }, kicker ? el("span", { class: "lx-door-kicker" }, kicker) : null, el("span", { class: "lx-door-title" }, title), el("span", { class: "lx-door-sub" }, sub)),
     icon("chevron"),
   );
   // Practice holds Study's settings in a notch at its corner (study.js puts the gear there).

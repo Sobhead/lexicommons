@@ -560,10 +560,29 @@ export function setUnitAliases(lang, map = {}) {
   return true;
 }
 
+// ---------- lessons started over (path-place.js setRestart) ----------
+// Starting a language's lessons over takes nothing away: its answers from before that moment stay on the device (and sync), and only stop
+// counting for what you know, so every word is new again; Undo counts them again. Cards (k:: a script's letters, a deck's) are no lesson's, so
+// theirs go on counting.
+const restarts = new Map(); // lang → when
+const beforeRestart = (r) => restarts.size > 0 && r.at < (restarts.get(langOf(r)) ?? 0) && !String(r.concept).startsWith("k:");
+
+/** When a language's lessons were started over (0: never, or taken back). Returns whether it changed. */
+export function setRestarted(lang, at) {
+  if ((restarts.get(lang) ?? 0) === (at || 0)) return false;
+  if (at) restarts.set(lang, at);
+  else restarts.delete(lang);
+  reindex();
+  // Any unit may have changed; no month did (nothing syncs: the restart goes with the place).
+  changeListeners.forEach((fn) => fn({ units: null, shards: [] }));
+  return true;
+}
+
 /** Indexes one row into these maps; returns its unit's key ("<lang> <unit>"). */
 function indexInto(units, items, row) {
   const r = normalize(row);
   const unitKey = unitKeyOf(langOf(r), r.concept);
+  if (beforeRestart(r)) return unitKey;
   const list = units.get(unitKey);
   if (list) list.push(r);
   else units.set(unitKey, [r]);
@@ -883,7 +902,8 @@ export function evidenceStamp(lang = learning()) {
   // And the script it's studied in: the same rows read another way are another index.
   // And its placement's seeds: what's kept from the evidence holds them too.
   const placed = placedMark.get(lang);
-  return `${n} ${latest} ${sum} ${mix >>> 0} ${scriptOf(lang)}${placed ? ` placed ${placed}` : ""}`;
+  const restarted = restarts.get(lang);
+  return `${n} ${latest} ${sum} ${mix >>> 0} ${scriptOf(lang)}${placed ? ` placed ${placed}` : ""}${restarted ? ` restarted ${restarted}` : ""}`;
 }
 
 /**

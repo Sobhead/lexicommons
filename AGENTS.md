@@ -2922,6 +2922,8 @@ migrations/       D1 schema
   split has parts `<id>-a`, `<id>-b` and its last part under the old id, so a finished lesson stays finished; never renumber them. `test-training.mjs`.
   Since 1.2.5, Japanese's words and sentences (`public/audio/ja/`, `index.json`) are Kokoro's voice with Open JTalk's melody (`LICENSES.md` there); a clip's name changes
   when its sound does, since phones keep clips by name. Single kana (`kana-ja/`) stay Open JTalk's: the new voice alone on one letter didn't test clear.
+  Since 1.2.6, Start lessons over (Settings → Study; `path-place.js` restart, `test-restart.mjs`): a moment kept with the language's place, before which its answers (but cards')
+  and finished lessons don't count; nothing is deleted, so it can be taken back. A lesson done again is logged as `<id>@<when>`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote
   215,000 and every page failed). So nothing on the way to a page writes (free/entry.ts prepare), a release writes only the Explore rows of packs it changed
   (free/build.mjs packs), and the cron files only `FIND_LANGUAGE`'s packs. The app opens with every write refused; keep it so.

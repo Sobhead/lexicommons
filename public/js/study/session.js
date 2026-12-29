@@ -395,6 +395,9 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   // The week's boss, over its questions: who it is, in what it wears, and what it has to say for itself.
   const bossStrip = boss ? el("div", { class: "lx-boss-strip" }, bossFace(boss, 52), el("p", {}, el("strong", {}, boss.name, " ", el("span", { lang: "ja" }, `${boss.ja} (${boss.kana})`)), el("span", {}, boss.says))) : null;
   if (bossStrip) sessionBar.after(bossStrip);
+  // A lesson says which one it is, over every question.
+  const lessonStrip = plan.lesson && plan.steps.length && !tryOut ? el("p", { class: "lx-lesson-strip" }, el("span", {}, plan.lesson.full ? "Whole unit" : plan.lesson.place), plan.lesson.full ? null : el("strong", {}, plan.lesson.title)) : null;
+  if (lessonStrip) sessionBar.after(lessonStrip);
   // Tinta on every question (places: studying), beside its instruction: it says each sentence as it plays, its eyes go
   // to what you touch, it reacts to your answer, and points at a hint's clues. One for the whole session, moved into
   // each step's prompt before the last step leaves (so the step's leaving picture never carries a copy).
@@ -2507,6 +2510,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       winnings = game?.finish() ?? null;
     }
     bossStrip?.remove();
+    lessonStrip?.remove();
     const moment = momentOf({ before: atStart.streak, after: streakNow(), wordsBefore: atStart.words, wordsAfter: wordsKnown() });
     // Whether the server can send reminders, asked while the summary's up, so the ask after its Done knows (finish). (Not on a try-out.)
     if (!tryOut) beforeReminderStep();
@@ -2550,6 +2554,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
         : ui.button(trial ? "Try again" : "Study again", { variant: "gray", size: "lg", icon: "refresh", onclick: () => restart() });
     // Every few practices, one quiet row: the next lesson. Nothing more, and nothing waits on it.
     const study = plan.practice ? studyOverview() : null;
+    const after = plan.lesson && !tryOut ? studyOverview() : null;
     const nextRow = (opts) => el("ul", { part: "list", class: "lx-next-lesson" }, ui.listRow(opts));
     const nudge = study?.suggest
       ? study.lesson && !study.writtenEnd
@@ -2558,7 +2563,9 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       : // The last written lesson there is: a good moment, and what comes next.
         plan.lesson && !plan.lesson.worked && studyOverview().writtenEnd
         ? nextRow({ icon: "compass", title: `That was the last ${learningName()} lesson here`, sub: "See what's next", href: MORE_LESSONS })
-        : null;
+        : after?.lesson && !after.words.reached && after.lesson.id !== plan.lesson.id
+          ? nextRow({ icon: "play", title: `Next: ${after.lesson.title}`, sub: after.lesson.place, href: `#study/session/lesson/${encodeURIComponent(after.lesson.id)}` })
+          : null;
     const taught = plan.lesson ? plan.lesson.units.filter((unit) => touched.has(unit) && conceptState(unit, { until: startedAt }).isNew).length : 0;
     const done = ui.button("Done", { variant: "white", size: "lg", onclick: () => finish() });
     // The tally on a till receipt: a list of what you did, torn off at the foot.
@@ -2582,7 +2589,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       el(
         "section",
         { part: "session-summary", ...(plan.lesson ? { "data-kind": "lesson" } : plan.practice ? { "data-kind": "practice" } : {}) },
-        el("h2", {}, trial ? trialVerdict().title : plan.lesson?.full ? "Unit done" : plan.lesson ? "Lesson done" : plan.practice ? "Practice done" : accuracy >= 80 ? "Nicely done" : "Session done"),
+        el("h2", {}, trial ? trialVerdict().title : plan.lesson?.full ? "Unit done" : plan.lesson ? `${plan.lesson.title}: done` : plan.practice ? "Practice done" : accuracy >= 80 ? "Nicely done" : "Session done"),
         trial ? trialVerdict().node : null,
         taughtLine,
         ...(tryOut
@@ -2614,6 +2621,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   // new place, Home's throwing his drip into today's square.)
   function finish() {
     bossStrip?.remove();
+    lessonStrip?.remove();
     if (tryOut) return end();
     const bar = (...buttons) => setBar(null, el("div", { class: "lx-answer-actions" }, ...buttons));
     // Done's own press, when a finger or a pointer pressed it just now (not Enter): its second tap, in a double tap, is Done's too.

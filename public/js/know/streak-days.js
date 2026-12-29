@@ -85,7 +85,7 @@ export function dayThings(things = [], lessonTitle = () => null) {
   const lessons = [];
   let untitled = 0;
   for (const thing of things.filter((t) => t.kind === "lesson")) {
-    const title = lessonTitle(decodeURIComponent(thing.id));
+    const title = lessonTitle(decodeURIComponent(thing.id).replace(/@[0-9a-z]+$/, ""));
     if (title) lessons.push(title);
     else untitled++;
   }
