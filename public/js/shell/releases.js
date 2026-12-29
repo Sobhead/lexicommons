@@ -1,6 +1,15 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.2.5",
+    name: "A real voice",
+    notes: [
+      "Every Japanese word and sentence is recorded again in a natural voice, with the right melody",
+      "A few words that were said wrong are fixed: 残る, 残ります, 残っています, 飲まない, 乗った and 見つける",
+      "A tiny pause where a sentence has a comma",
+    ],
+  },
+  {
     version: "1.2.4",
     name: "One thing at a time",
     notes: [
