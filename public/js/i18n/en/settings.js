@@ -4,6 +4,7 @@
 // how much room it has, for whoever translates it. {language}: a language's name, in the interface's language.
 
 export default {
+  "settings.appearance.secret": ["Won from chests ({won} of {all})", "Settings → Appearance: the title over the secret themes you've won from chests, with how many of them. A few words."],
   "settings.appearance.more": ["More themes", "Settings → Appearance: the title over the ready-made themes (Night forest, Ocean and the rest), under the built-in ones. A few words."],
   "settings.appearance.forLanguage": ["For {language}", "Settings → Appearance: the title over the themes made for the language you're learning (its flag's), as in “For Dutch”; {language} is that language's name. A few words."],
   "settings.appearance.allFlags": ["All flags", "Settings → Appearance: the row that opens a page of every flag's theme; its count shows beside it. A few words."],

@@ -10,7 +10,7 @@
 import * as ui from "../lx/ui.js";
 import { el } from "../lx/ui.js";
 import { addPause, endPause, onDoneChange, pauses, streakNow, thingsOn } from "../study/done.js";
-import { addDays, dayKey, MEND_NEEDS, REST_EVERY, REST_MOST } from "../know/streak.js";
+import { addDays, dayKey } from "../know/streak.js";
 import { streakSummary } from "../know/ui.js";
 import { wordEntry } from "../know/word-index.js";
 import { inBank } from "../read/bank.js";
@@ -272,8 +272,8 @@ export function streakSettings(page, params = {}) {
         { class: "lx-stack" },
         el("h2", { class: "lx-sheet-title" }, "How your streak counts"),
         el("p", {}, "A day counts once you finish one thing: a study session, or 5 minutes of reading. A day starts at 4 am, so a late night counts for the day before."),
-        el("p", {}, `Every ${REST_EVERY} days you study earn a rest day (you keep up to ${REST_MOST}), used by itself when you miss a day. With none left, ${MEND_NEEDS} finished things the next day mend it.`),
-        el("p", {}, "Nothing is ever lost for good: you keep your longest, and a new run starts the next time you study."),
+        el("p", {}, "Miss a day and the streak is dead 💀. No rest days, no second chances. You keep your longest, and a new run starts the next time you study."),
+        el("p", {}, "Going away, or ill? Pause it first. Paused days neither count nor break it."),
       ),
     );
     layer.lxOpen();
@@ -293,8 +293,6 @@ export function streakSettings(page, params = {}) {
         { class: "lx-streak-key" },
         el("span", { part: "streak-day", state: "studied", "aria-hidden": "true" }),
         " Studied ",
-        el("span", { part: "streak-day", state: "rested", "aria-hidden": "true" }),
-        " Rest day ",
         el("span", { part: "streak-day", state: "paused", "aria-hidden": "true" }),
         " Paused",
       ),

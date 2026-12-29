@@ -22,6 +22,8 @@ const SINCE_KEY = sampleKey(DONE_KEYS.since);
 const READ_MINUTES = 5;
 const READ_GAP = 3 * 60_000; // a gap between page turns counts up to this much
 const TALK_TURNS = 3;
+/** This copy's streak has no mercy: a missed day ends it (know/streak.js strict). Only a pause holds it. */
+export const STRICT = true;
 const listeners = new Set();
 
 // { things: { "<kind>:<id>": { at, day } }, pauses: { <id>: { at, from, to } | { at, gone: true } } }
@@ -236,7 +238,7 @@ export function streakNow({ now = Date.now() } = {}) {
     }
     if (day < until) before.add(day);
   }
-  return streakOf({ things: thingsPerDay(), before: [...before], pauses: pauses(), today: dayKey(now) });
+  return streakOf({ things: thingsPerDay(), before: [...before], pauses: pauses(), today: dayKey(now), strict: STRICT });
 }
 
 /** Everything the log keeps, for Settings → Your data's export. */

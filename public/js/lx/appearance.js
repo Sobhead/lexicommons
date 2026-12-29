@@ -9,7 +9,8 @@ import { el } from "./ui.js";
 import { icon, MEANING_ICON } from "./icons.js";
 import * as theme from "./theme.js";
 import { PARTS } from "./parts.js";
-import { READY_THEMES, flagThemeOf, motifThemeOf, readyStandIn, readyTheme, readyTokens } from "./theme-presets.js";
+import { wonThemes } from "../study/xp.js";
+import { READY_THEMES, SECRET_THEMES, flagThemeOf, motifThemeOf, readyStandIn, readyTheme, readyTokens } from "./theme-presets.js";
 import { themeLabel, tileName } from "./theme-names.js";
 import { formatList, t } from "./i18n.js";
 import { languageName } from "../lang/index.js";
@@ -855,6 +856,10 @@ export function themePicker({ say, tinta = null }) {
     const pick = (id) => guarded(say, () => (wipe && tinta?.isConnected ? wipe(() => theme.useTheme(id), tinta) : theme.useTheme(id)));
     const yours = theme.themes();
     const general = READY_THEMES.filter((one) => one.group === "general");
+    // The ones chests have given you (study/xp.js).
+    const won = wonThemes();
+    const secret = READY_THEMES.filter((one) => one.group === "secret" && won.includes(one.id));
+    const secretTitle = t("settings.appearance.secret", { won: secret.length, all: SECRET_THEMES.length });
     const moreTitle = t("settings.appearance.more");
     const flag = flagThemeOf(learning());
     // The language's own motif (its drawn picture), where it has an honest one, beside its flag's.
@@ -884,6 +889,12 @@ export function themePicker({ say, tinta = null }) {
         ? [
             el("p", { class: "lx-choice-title" }, forTitle),
             el("div", { class: "lx-swatches lx-ready-swatches", role: "group", "aria-label": forTitle }, ownThemes.map((one) => homeSwatch(one, { selected: inUse.kind === "built-in" && inUse.id === one.id, onclick: pick(one.id) }))),
+          ]
+        : []),
+      ...(secret.length
+        ? [
+            el("p", { class: "lx-choice-title" }, secretTitle),
+            el("div", { class: "lx-swatches lx-ready-swatches", role: "group", "aria-label": secretTitle }, secret.map((one) => homeSwatch(one, { selected: inUse.kind === "built-in" && inUse.id === one.id, onclick: pick(one.id) }))),
           ]
         : []),
       el("ul", { part: "list", class: "lx-theme-flags-row" }, ui.listRow({ title: t("settings.appearance.allFlags"), value: String(flagCount), href: "#settings/appearance/flags" })),

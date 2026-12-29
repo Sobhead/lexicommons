@@ -24,6 +24,8 @@ import { getStudySettings } from "./settings.js";
 import { gamesSheet } from "./games-sheet.js";
 import * as voice from "./voice.js";
 import { play as playSound } from "../lx/sound.js";
+import { COMBO_SHOWS, xpRun } from "./xp.js";
+import { xpSummary } from "./xp-ui.js";
 import { chooseEngine, loadingText, readyWhisper, speechApi, wakeSpeech } from "./speaking.js";
 import { typedResult, typedWord } from "./typed.js";
 import { asWritten as subjectsAsWritten, genderVariants, sameEnglishVariants, subjectVariants } from "./subjects.js";
@@ -349,6 +351,8 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   const startedAt = Date.now();
   // What the summary celebrates against (know/celebrate.js): the streak and the words you'd recall as it starts.
   const atStart = { streak: streakNow({ now: startedAt }), words: wordsKnown() };
+  // XP, the combo and the chest (study/xp.js): not in a placement or a try-out.
+  const game = plan.placement || tryOut ? null : xpRun();
   const results = []; // per step: "right" | "wrong" | "upcoming"
   const touched = new Set();
   let index = 0;
@@ -403,7 +407,9 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     }
     const states = plan.steps.map((_, i) => results[i] ?? (i === index ? "current" : "upcoming"));
     ui.setProgress(sessionBar.lxProgress, states);
-    sessionBar.lxCount.textContent = `${Math.min(index + 1, questions)}/${questions}`;
+    // A combo takes the count's place while it lasts: the bar beside it says how far along you are.
+    const combo = game?.combo() ?? 0;
+    sessionBar.lxCount.textContent = combo >= COMBO_SHOWS ? `🔥 ${combo}` : `${Math.min(index + 1, questions)}/${questions}`;
   };
 
   // A step fits the screen with nothing in it to scroll: on a small phone, or with a long sentence, it's drawn tighter a
@@ -904,12 +910,17 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     current.answered = true;
     // Right or wrong, at once: none for I don't know (as Tinta does nothing then), nor where the game has just sounded (Match's last pair).
     // What's said after the answer waits for it to pass (afterAnswerSound).
-    current.answerClear = sound && !skipped ? playSound(outcome === "wrong" ? "wrong" : "right").clear : null;
+    const won = game?.answer(outcome === "wrong" ? "wrong" : feedbackMeaning === "hint" ? "hint" : "right");
+    // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish.
+    const answerSound = () => (outcome === "wrong" ? playSound("wrong") : (won?.combo ?? 0) < 2 ? playSound("right") : won.combo % 10 === 0 ? playSound("match-last") : playSound("match", { step: won.combo }));
+    current.answerClear = sound && !skipped ? answerSound().clear : null;
+    if (won?.xp) title = `${title} +${won.xp} XP`;
     results[index] = outcome === "wrong" ? "wrong" : "right";
     // A lesson or a practice: what you missed comes back before the end, once more than it was missed, up to twice.
     const asked = plan.steps[index];
     if (outcome === "wrong" && plan.retries && (asked.tries ?? 0) < 2) plan.steps.push(stillPlayable({ ...asked, tries: (asked.tries ?? 0) + 1, again: true, isNew: false, news: undefined }));
     updateProgress();
+    if ((won?.combo ?? 0) >= COMBO_SHOWS) motion.decorate(sessionBar.lxCount, [{ transform: "none" }, { transform: "scale(1.5) rotate(-6deg)", offset: 0.4 }, { transform: "none" }], { duration: 320 });
     // Answered: nothing more to type, and the keys go, so the result has the screen and Continue is where it always is. The app
     // has the screen back now, in this frame, for the result to be laid out on; the keys slide away over it.
     if (activity.contains(document.activeElement)) document.activeElement.blur();
@@ -2422,6 +2433,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   }
 
   let counted = false;
+  let winnings = null; // what the game gave for this session (xpRun's finish)
   function summary() {
     if (plan.placement) return placementResult();
     current = { answered: true, continue: () => finish() };
@@ -2435,6 +2447,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
       else finishedSession();
       // Something worth keeping is on this device now: ask the browser to keep it (keep-here.js). (A try-out keeps nothing.)
       if (!tryOut) keepStorage();
+      winnings = game?.finish() ?? null;
     }
     const moment = momentOf({ before: atStart.streak, after: streakNow(), wordsBefore: atStart.words, wordsAfter: wordsKnown() });
     // Whether the server can send reminders, asked while the summary's up, so the ask after its Done knows (finish). (Not on a try-out.)
@@ -2516,6 +2529,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
         ...(tryOut
           ? [tally].filter(Boolean)
           : [
+              ...(winnings ? [xpSummary(winnings)] : []),
               nudge,
               celebration(moment, { unit: Boolean(plan.lesson?.full) }),
               tally,
@@ -2600,6 +2614,8 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
   function teardown(exit = "down") {
     if (ended) return false;
     ended = true;
+    // Closed before its end: what was won so far still counts.
+    game?.leave();
     toastLayer?.remove();
     closeMeaning();
     document.removeEventListener("keydown", onKey);

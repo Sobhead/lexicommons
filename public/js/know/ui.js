@@ -2,6 +2,7 @@
 // styles in css/lx/know.css). They take numbers, words and links, so /design shows them with sample data and the pages
 // fill them from the scheduler (know/summary.js).
 
+import { dayLeft } from "./streak.js";
 import * as ui from "../lx/ui.js";
 import { el } from "../lx/ui.js";
 import { icon } from "../lx/icons.js";
@@ -171,7 +172,11 @@ export function streakSummary(s, { href, inLink = false } = {}) {
   const until = s.pausedUntil ? formatDate(new Date(`${s.pausedUntil}T12:00:00`), { month: "short", day: "numeric" }) : null;
   const bits = [];
   if (s.state === "done") bits.push(t("know.todayCounts"));
-  else if (s.state === "open") bits.push(t("know.todayCountsOnceYouFinish"));
+  else if (s.state === "open") {
+    const left = dayLeft();
+    const hours = Math.floor(left / 3_600_000);
+    bits.push(hours ? t("know.streakDiesInHours", { count: hours }) : t("know.streakDiesInMinutes", { count: Math.max(1, Math.round(left / 60_000)) }));
+  }
   else if (s.state === "mend") bits.push(s.need >= 2 ? t("know.yesterdayMendsWithTwoFinished") : t("know.yesterdayMendsWithOneMore"));
   else if (s.state === "paused") bits.push(until ? t("know.pausedUntil", { until }) : t("know.paused"));
   else bits.push(t("know.finishOneThingToStart"));

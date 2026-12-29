@@ -508,6 +508,18 @@ export const GENERAL = [
     backdrop: [["glow", "#ffffff", 0.05, 28, 14, 44], ["glow", "#ffffff", 0.04, 78, 58, 40]] },
 ];
 
+/** Themes only a chest gives you (study/xp.js): in Settings → Appearance once won. */
+export const SECRET_THEMES = [
+  { id: "secret-neon", name: "Neon arcade", about: "Hot pink and cyan buzzing in a dark arcade", scheme: "dark", canvas: "#0d0718", ink: "#f4ecff", accent: "#ff4fa8", accent2: "#35e0f0",
+    backdrop: [["grid", "#35e0f0", 0.07, 32], ["glow", "#ff4fa8", 0.26, 50, -6, 54]] },
+  { id: "secret-sakura", name: "Sakura night", about: "Cherry blossom lit from below against a plum sky", scheme: "dark", canvas: "#1c0f1b", ink: "#fbeaf1", accent: "#ff9ec2", accent2: "#c9a6ff",
+    backdrop: [["glow", "#ff9ec2", 0.22, 84, 0, 46], ["glow", "#c9a6ff", 0.1, 10, 30, 40]] },
+  { id: "secret-gold", name: "Pure gold", about: "Black lacquer and gold leaf", scheme: "dark", canvas: "#0f0c05", ink: "#f8efd6", accent: "#f0c040", accent2: "#d99a2b",
+    backdrop: [["glow", "#f0c040", 0.24, 50, -6, 50], ["lines", "#f0c040", 0.025, 40, 60]] },
+  { id: "secret-galaxy", name: "Galaxy", about: "Deep space, a violet nebula and far stars", scheme: "dark", canvas: "#080a1c", ink: "#e8eaff", accent: "#8e8bff", accent2: "#5fd4e8",
+    backdrop: [["stars", 0.4, 26], ["glow", "#8e4dff", 0.24, 22, 4, 48], ["glow", "#2f8fd0", 0.14, 88, 26, 40]] },
+];
+
 /**
  * A language's own motif: one where there's an honest, well-known one, with its drawn picture (docs/design/themes/motifs.md; the pictures are
  * lex-art's, public/themes/motifs/<id>.webp). Its palette is the picture's: its canvas the picture's top exactly, its ink, accent and second
@@ -674,10 +686,11 @@ const FLAG_BY_ID = new Map(FLAG_SETS.map((f) => [f.id, f]));
  */
 export const READY_THEMES = [
   ...GENERAL.map((t) => ({ id: t.id, name: t.name, about: t.about, group: "general", base: baseOf(t) })),
+  ...SECRET_THEMES.map((t) => ({ id: t.id, name: t.name, about: t.about, group: "secret", base: baseOf(t) })),
   ...Object.entries(MOTIFS).map(([lang, m]) => ({ id: m.id, name: m.name, about: m.about, group: "motif", lang, base: baseOf(m) })),
   ...FLAG_SETS.map((f) => ({ id: f.id, name: f.name, about: "", group: "flag", flag: f.flag, langs: f.langs, base: flagIsLight(f.colors) ? "paper" : "graphite" })),
 ];
-const PALETTES = new Map([...GENERAL, ...Object.values(MOTIFS)].map((t) => [t.id, t]));
+const PALETTES = new Map([...GENERAL, ...SECRET_THEMES, ...Object.values(MOTIFS)].map((t) => [t.id, t]));
 const BY_ID = new Map(READY_THEMES.map((t) => [t.id, t]));
 export const READY_IDS = READY_THEMES.map((t) => t.id);
 /** A language's motif theme, or null. */

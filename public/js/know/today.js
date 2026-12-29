@@ -30,7 +30,9 @@ import { isOwnLanguage } from "../lang/index.js";
 import { installOffer } from "../shell/settings-install.js";
 import { lessonsFinished, onDoneChange, streakNow } from "../study/done.js";
 import { scriptFirst } from "../study/deck.js";
-import { dayKey } from "./streak.js";
+import { dayKey, dayLeft } from "./streak.js";
+import { onXpChange, xpNow } from "../study/xp.js";
+import { xpCard } from "../study/xp-ui.js";
 import { todayPose } from "./today-pose.js";
 import { report } from "../push.js";
 import { symbol } from "../lx/symbols.js";
@@ -292,6 +294,9 @@ function progressOf(now) {
   const mark = todayPose(w.streak, today);
   return {
     today,
+    xp: xpNow(now),
+    // The hours left of a day that hasn't counted: the streak's line says them.
+    left: w.streak.state === "open" ? Math.floor(dayLeft(now) / 3_600_000) : null,
     // The words you've started, and of them the ones you understand well (summary.js understood), as the Knowledge page counts them.
     ...wordsOf(started, now),
     started,
@@ -303,7 +308,7 @@ function progressOf(now) {
   };
 }
 
-function progressNode(now, tinta, { words, understood, started, w, mark, pose, done, points } = progressOf(now)) {
+function progressNode(now, tinta, { words, understood, started, w, mark, pose, done, points, xp } = progressOf(now)) {
   const days = w.days.map((day, i) => ({
     ...day,
     label: WEEKDAY[i],
@@ -318,7 +323,7 @@ function progressNode(now, tinta, { words, understood, started, w, mark, pose, d
   // All of it opens the streak's page: the number, the flame and the week row (the owner's walkthrough, 6 Nov 2026).
   const spot = streakSpot({ character: started ? tinta : null, summary: streak, strip: weekStrip(days, w.studied, { count: false, mark }), href: "#settings/streak?from=today" });
   if (!started) {
-    return el("section", { class: "lx-today-progress" }, head, ui.emptyState(t("home.afterYourFirstSessionYour"), { pose: "page" }), spot);
+    return el("section", { class: "lx-today-progress" }, head, ui.emptyState(t("home.afterYourFirstSessionYour"), { pose: "page" }), spot, xpCard(xp));
   }
   const change = points.at(-1).n - points[0].n;
   // The streak first: Tinta and today's throw are in a phone's first view, with no scrolling to find them.
@@ -327,6 +332,7 @@ function progressNode(now, tinta, { words, understood, started, w, mark, pose, d
     { class: "lx-today-progress" },
     head,
     spot,
+    xpCard(xp),
     statTiles([
       // The words you know well; before the first of them, the words you've started, as Knowledge's Your words card counts them then, so a
       // first day reads as what it did, never 0.
@@ -627,6 +633,11 @@ export function renderToday(page, { onTranslate } = {}) {
   let doneChanges = 0;
   let contentChanges = 0;
   const offDone = onDoneChange(() => doneChanges++);
+  const offXp = onXpChange(() => {
+    doneChanges++;
+    // The goal chosen on Home itself: its card says so at once.
+    if (alive && page.isConnected) drawProgress();
+  });
   const offContentCount = onContentChange(() => contentChanges++);
   const drawnParts = () => [evidenceVersion(), doneChanges, contentChanges, dayKey(Date.now()), learning()];
   const drawnFromNow = () => drawnParts().join("|");
@@ -793,6 +804,7 @@ export function renderToday(page, { onTranslate } = {}) {
       throwing.stop();
       waving.stop();
       offDone();
+      offXp();
       offContentCount();
       translating.dispose();
       stopBook();

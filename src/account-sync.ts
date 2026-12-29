@@ -15,7 +15,7 @@ import { OverLimit } from "./moderation";
 import { randomId } from "./util";
 
 /** The kinds of file kept: each a kind sync knows (public/js: its registerSync id). */
-export const ACCOUNT_SYNC_KINDS = ["progress", "streak", "path", "word-bank", "highlights", "reading-place", "sound", "packs", "texts", "study-settings"] as const;
+export const ACCOUNT_SYNC_KINDS = ["progress", "streak", "path", "word-bank", "highlights", "reading-place", "sound", "packs", "texts", "study-settings", "xp"] as const;
 
 export const ACCOUNT_SYNC_LIMITS = {
   // One file. Measured 11 Nov 2026: lesson 1's 42 answers are 15,600 bytes over three files, about 330 bytes an answer at most; the sample

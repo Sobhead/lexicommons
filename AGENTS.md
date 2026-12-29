@@ -2901,6 +2901,10 @@ migrations/       D1 schema
   headphones, 33 ms on a fake output), so `wake()` starts the worklet inside the press (`loadCapture`), and Whisper's
   `listen` does too, beside the microphone's start, when nothing woke it. On 3 Nov 2026 the cue came first and a
   learner's first word was lost on every first press with AirPods (practice-check, and speech-check's Whisper cases).
+- **This copy is a game (its owner asked, 29 Dec 2026), which overrides the two "never pressure" rules below.** `study/xp.js` (rules, pure, and what's
+  kept; sync kind "xp") and `study/xp-ui.js`: XP, combos, levels, a daily goal, chests, secret themes (`theme-presets.js` SECRET_THEMES). The streak is
+  strict (`done.js` STRICT: a missed day ends it, a pause holds it), and `PUSHY_REMINDERS` ("true" in free/wrangler.jsonc) turns on the sassy reminders and the
+  evening's last call. Still held: quiet hours, two notifications a day, stopping after 7 unanswered, and pausing. `test-xp.mjs`.
 - **The streak never pressures** (chosen 1 Nov 2026): no warning, countdown,
   loss count, purchase or sad character, anywhere. A day counts with one finished thing (study/done.js), starts at 4 am,
   and is held by an earned rest day, mending (two things the next day) or a pause; a break is day 1 again. Its rules

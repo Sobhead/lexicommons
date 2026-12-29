@@ -24,6 +24,14 @@ export function dayKey(at = Date.now()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+/** How long today's day still runs: milliseconds to the next 4 am. */
+export function dayLeft(at = Date.now()) {
+  const end = new Date(at);
+  if (end.getHours() >= DAY_STARTS) end.setDate(end.getDate() + 1);
+  end.setHours(DAY_STARTS, 0, 0, 0);
+  return end.getTime() - at;
+}
+
 /** Whether a value is a day key for a real date. */
 export function isDayKey(value) {
   const m = typeof value === "string" && KEY.exec(value);
@@ -49,6 +57,7 @@ export const addDays = (key, n) => keyOfNumber(dayNumber(key) + n);
  *   before   day keys studied before the log began (each counts as one thing)
  *   pauses   [{ from, to }] (day keys, both included)
  *   today    the day key it's computed for
+ *   strict   no rest days and no mending: a missed day ends the run (only a pause holds it)
  * Returns {
  *   days       the streak: days studied in this run (rest, mended and paused days hold it without adding)
  *   longest    the longest run ever, this one included
@@ -63,7 +72,7 @@ export const addDays = (key, n) => keyOfNumber(dayNumber(key) + n);
  *              ("mended": a missed day covered by the day after it; "rested": one covered by a rest day)
  * }
  */
-export function streakOf({ things = {}, before = [], pauses = [], today }) {
+export function streakOf({ things = {}, before = [], pauses = [], today, strict = false }) {
   const count = new Map();
   for (const [key, n] of Object.entries(things)) if (isDayKey(key) && n > 0) count.set(key, (count.get(key) ?? 0) + n);
   for (const key of before) if (isDayKey(key) && !count.has(key)) count.set(key, 1);
@@ -86,7 +95,7 @@ export function streakOf({ things = {}, before = [], pauses = [], today }) {
   const studied = () => {
     days++;
     toward++;
-    if (toward >= REST_EVERY) {
+    if (!strict && toward >= REST_EVERY) {
       toward = 0;
       rest = Math.min(REST_MOST, rest + 1);
     }
@@ -152,6 +161,9 @@ export function streakOf({ things = {}, before = [], pauses = [], today }) {
       statuses[pending] = "missed";
       statuses[key] = "missed";
       broke();
+    } else if (strict) {
+      statuses[key] = "missed";
+      broke();
     } else if (rest > 0) {
       rest--;
       statuses[key] = "rested";
@@ -163,7 +175,7 @@ export function streakOf({ things = {}, before = [], pauses = [], today }) {
   out.days = days;
   out.longest = longest;
   out.rest = rest;
-  out.nextRestIn = rest >= REST_MOST ? null : REST_EVERY - toward;
+  out.nextRestIn = strict || rest >= REST_MOST ? null : REST_EVERY - toward;
   return out;
 }
 

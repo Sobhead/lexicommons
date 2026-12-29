@@ -20,6 +20,8 @@ export const DEFAULTS = { daily: true, time: "19:00", cue: "", quietFrom: "21:30
 export type Settings = typeof DEFAULTS;
 export type State = {
   tz: string;
+  streak?: number; // days in a row, as the device counts them
+  lastCall?: string; // the day the last call about a streak went (PUSHY_REMINDERS)
   studied: string[]; // day keys (4 am days) the device says you studied, the last 14
   pauses: { from: string; to: string }[];
   due: number; // reviews due today (or today's share, coming back after days away)
@@ -36,6 +38,20 @@ export type State = {
   sentCount: number;
   lastNoteAt: number; // the last note that wasn't a study reminder (AI, community: at most one an hour)
 };
+/** A copy with PUSHY_REMINDERS: how many days in a row were studied up to yesterday (paused days hold it), as the device reported them. */
+export function runOf(state: State, today: string) {
+  let days = 0;
+  for (let day = addDays(today, -1), looked = 0; looked < 400; day = addDays(day, -1), looked++) {
+    if (state.studied.includes(day)) days++;
+    else if (!state.pauses.some((p) => p.from <= day && day <= p.to)) break;
+  }
+  // The device reports 14 days at most, and the whole streak beside them.
+  return days >= 13 ? Math.max(days, state.streak ?? 0) : days;
+}
+/** When the evening's last call goes: an hour and a quarter before quiet hours. */
+const LAST_CALL = 75;
+const lastCallAt = (s: Settings) => toMinutes(s.quietFrom) - LAST_CALL;
+
 export const EMPTY_STATE: State = { tz: "UTC", studied: [], pauses: [], due: 0, lang: "", week: null, device: "", openedAt: 0, ignored: 0, lastReminder: null, lastReminderAt: 0, counted: 0, lastWeek: null, sentDay: null, sentCount: 0, lastNoteAt: 0 };
 
 const MINUTE = 60_000;
@@ -119,6 +135,7 @@ export function applyReport(state: State, input: unknown, device: string, now: n
   const next = { ...state, device, openedAt: now };
   if (validZone(o.tz)) next.tz = o.tz;
   if (Array.isArray(o.studied)) next.studied = [...new Set(o.studied.filter((d): d is string => typeof d === "string" && DAY_KEY.test(d)))].sort().slice(-14);
+  if (Number.isInteger(o.streak) && (o.streak as number) >= 0 && (o.streak as number) < 100_000) next.streak = o.streak as number;
   if (Array.isArray(o.pauses)) next.pauses = o.pauses.map(pauseOf).filter((p): p is { from: string; to: string } => p !== null).slice(0, 20);
   if (Number.isInteger(o.due) && (o.due as number) >= 0 && (o.due as number) < 100_000) next.due = o.due as number;
   const lang = text(o.lang, 40);
@@ -215,6 +232,15 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
     s = { ...s, lastReminder: today, lastReminderAt: now, sentCount: s.sentCount + 1 };
   }
 
+  // A pushy copy's last call: a streak of 2 days or more that today hasn't kept, an hour or so before quiet hours; an hour at least after the
+  // day's reminder.
+  const run = pushy ? runOf(s, today) : 0;
+  const call = lastCallAt(settings);
+  if (settings.daily && run >= 2 && !paused && !quiet && !s.studied.includes(today) && s.lastCall !== today && z.minutes >= call && z.minutes < call + LAST_CALL && now - s.lastReminderAt >= HOUR && room()) {
+    messages.push({ kind: "daily", title: `Your ${run}-day streak dies tonight 💀`, body: "One lesson saves it. Clock's ticking.", url: "/app/#study/session/day?from=push", topic: "streak", ttl: 3 * 3600, urgency: "high" });
+    s = { ...s, lastCall: today, sentCount: s.sentCount + 1 };
+  }
+
   // 2. Notes (your AI finished something, community): off → dropped; quiet → wait; one an hour, batched.
   const wanted = queue.filter((q) => (q.kind === "ai" ? settings.ai : settings.community));
   for (const q of queue) if (!wanted.includes(q)) done.push(q.id);
@@ -244,18 +270,24 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
 
   // When to look again: the next quarter hour while notes wait, else around the reminder time, else Sunday evening.
   const pending = wanted.some((q) => !done.includes(q.id));
-  const nextAt = pending ? now + TICK : nextLook(settings, s, now, tz);
+  const nextAt = pending ? now + TICK : nextLook(settings, s, now, tz, pushy);
   return { messages, state: s, done, nextAt };
 }
 
 // The next moment worth a look: the reminder time today or tomorrow (local), or Sunday 6 pm for the week's note.
-function nextLook(settings: Settings, s: State, now: number, tz: string) {
+function nextLook(settings: Settings, s: State, now: number, tz: string, pushy: boolean) {
   const z = zoned(now, tz);
   const candidates: number[] = [];
   const at = (minutesFromNow: number) => now + Math.max(TICK, minutesFromNow * MINUTE);
   if (settings.daily) {
     const t = toMinutes(settings.time);
     candidates.push(at(t > z.minutes ? t - z.minutes : t + 24 * 60 - z.minutes));
+    if (pushy) {
+      // The last call, and once more inside its hour (the day's reminder may have gone just before it).
+      const call = lastCallAt(settings);
+      if (call > z.minutes) candidates.push(at(call - z.minutes));
+      else if (z.minutes < call + LAST_CALL && s.lastCall !== dayIn(now, tz)) candidates.push(now + TICK);
+    }
   }
   if (settings.week) {
     const minutesToSunday6 = (((7 - z.weekday) % 7) * 24 * 60 + 18 * 60 - z.minutes + 7 * 24 * 60) % (7 * 24 * 60);

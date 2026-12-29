@@ -209,4 +209,28 @@
     [data-part="session-summary"][data-whole] .lx-placement-tinta { padding: var(--space-2) 0 0; }
     .lx-placement-known strong { font-size: calc(var(--size-28) * 1.5); }
   }
+
+  /* XP (study/xp-ui.js): Home's card with today's ring and your level, and a finished session's winnings with its chest. */
+  .lx-xp-card { position: relative; display: flex; align-items: center; gap: var(--space-4); width: 100%; margin: 0; padding: var(--space-3) 0; border: 0; background: none; color: var(--ink-1); font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .lx-xp-card:active { opacity: 0.7; }
+  @media (hover: hover) { .lx-xp-card:not(:active):hover { border-radius: var(--radius-8); background: var(--fill-hover); box-shadow: 0 0 0 var(--space-2) var(--fill-hover); } }
+  .lx-xp-ring { position: relative; display: grid; flex: none; place-items: center; width: 72px; height: 72px; }
+  .lx-xp-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .lx-xp-ring circle { fill: none; stroke-width: 8; }
+  .lx-xp-ring-track { stroke: var(--fill-active); }
+  .lx-xp-ring-fill { stroke: var(--progress-ink, var(--go)); stroke-linecap: round; }
+  .lx-xp-ring strong { font-size: var(--size-16); font-variant-numeric: tabular-nums; }
+  .lx-xp-words { display: grid; flex: 1; gap: var(--space-1); min-width: 0; }
+  .lx-xp-words > strong { font-size: var(--size-16); }
+  .lx-xp-line { margin: 0; color: var(--ink-2); font-size: var(--size-14); }
+  .lx-xp-bar { display: block; height: 10px; border-radius: 5px; background: var(--fill-active); overflow: hidden; }
+  .lx-xp-bar-fill { display: block; height: 100%; border-radius: 5px; background: var(--progress-ink, var(--go)); }
+  .lx-xp-summary { display: grid; gap: var(--space-2); padding: var(--space-2) 0 var(--space-3); }
+  .lx-xp-won { color: var(--ink-1); font: 600 calc(var(--size-28) * 1.4) / 1.1 var(--type-mono); font-variant-numeric: tabular-nums; }
+  .lx-xp-level { display: flex; justify-content: space-between; gap: var(--space-3); color: var(--ink-1); font-size: var(--size-16); font-weight: 600; }
+  .lx-xp-level > :last-child { color: var(--ink-2); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .lx-xp-chest { display: grid; justify-items: center; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-12, 12px); background: var(--fill-hover); text-align: center; }
+  .lx-xp-chest strong { font-size: var(--size-20, 20px); }
+  .lx-xp-chest p { margin: 0; }
+  .lx-xp-chest-mark { font-size: 48px; line-height: 1; }
 }

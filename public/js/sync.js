@@ -655,7 +655,7 @@ export function registerBlobs(kind) {
 // what belongs to one device). Never the packs' recordings: those sync with a storage of your own.
 // Nothing is sent before sign-in (sync starts with the account), and signing out leaves this device's copy as it is.
 export const ACCOUNT_STORE = "account";
-export const ACCOUNT_KINDS = ["progress", "streak", "path", "word-bank", "highlights", "reading-place", "sound", "packs", "texts", "study-settings"];
+export const ACCOUNT_KINDS = ["progress", "streak", "path", "word-bank", "highlights", "reading-place", "sound", "packs", "texts", "study-settings", "xp"];
 let accountStore = false;
 const accountFile = (name, seen) => `/api/account/sync/file?name=${encodeURIComponent(name)}${seen ? `&seen=${encodeURIComponent(seen)}` : ""}`;
 const accountAsk = async (url, options) => {

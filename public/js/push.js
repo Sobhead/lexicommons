@@ -104,6 +104,7 @@ export function reportBody(now = Date.now()) {
     device: deviceTag(),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     studied,
+    streak: s.days,
     pauses: pauses().map(({ from, to }) => ({ from, to })),
     due,
     lang: learningName(),
