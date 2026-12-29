@@ -61,5 +61,5 @@ assert.ok(!X.checkXpRecord({ at: 1, value: { day, n: M.FIX.most + 1 } }, `fixed:
 assert.ok(!X.checkXpRecord({ at: 1, value: { day, n: 1 } }, "fixed:2020-01-01"));
 // A button given a page goes there (1.6: ui.button left href out, and Practice letters did nothing).
 const { readFileSync } = await import("node:fs");
-assert.match(readFileSync(new URL("../public/js/lx/ui.js", import.meta.url), "utf8"), /export function button\(text, \{[^}]*\bhref\b[^}]*\}[^{]*\{\s*if \(href\) onclick \?\?= \(\) => \(location\.hash = href\);/);
+assert.match(readFileSync(new URL("../public/js/lx/ui.js", import.meta.url), "utf8"), /export function button\(text, \{[^}]*\bhref\b[^}]*\} = \{\}\) \{\s*if \(href\) onclick \?\?= \(\) => \(location\.hash = href\);/);
 console.log("ok: the mistake book");
