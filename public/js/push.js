@@ -108,7 +108,8 @@ export function reportBody(now = Date.now()) {
     studied,
     streak: s.days,
     goal: { day: today, left: Math.max(0, xp.goal - xp.today) },
-    pauses: pauses().map(({ from, to }) => ({ from, to })),
+    // A day a freeze saved holds the streak as a paused one does.
+    pauses: [...s.frozen.slice(-10).map((day) => ({ from: day, to: day })), ...pauses().slice(-10).map(({ from, to }) => ({ from, to }))],
     due,
     lang: learningName(),
     // Chapters aren't counted yet: the week's note leaves a 0 out.

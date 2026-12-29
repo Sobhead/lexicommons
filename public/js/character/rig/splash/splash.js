@@ -116,7 +116,7 @@ function dropPose(t) {
   return p;
 }
 
-const drawCharacter = (p, palName) => drawDrop({ ...p, curl: 1 + (p.curl ?? 0) }, palName);
+const drawCharacter = (p, palName) => drawDrop({ ...p, bare: true, curl: 1 + (p.curl ?? 0) }, palName);
 
 /** Drops thrown by the splat: they arc out and land as small splats that stay. */
 function thrown(t, pal, n = 64) {

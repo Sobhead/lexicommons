@@ -98,7 +98,7 @@ function dayNode(key, { today, state, known }) {
   const title = key === today ? "Today" : new Date(`${key}T12:00:00`).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
   // Nothing finished: what the day was, in plain words (a day without study is just that, never "missed"). While its words are still being
   // worked out, nothing is said yet.
-  const empty = state === "rested" ? "A rest day held your streak." : state === "paused" ? "Paused." : key === today ? "Nothing yet today." : state === "studied" ? "Studied." : "Nothing that day.";
+  const empty = state === "rested" ? "A freeze saved your streak." : state === "paused" ? "Paused." : key === today ? "Nothing yet today." : state === "studied" ? "Studied." : "Nothing that day.";
   const body = lines.length ? el("ul", { class: "lx-streak-lines" }, lines) : known ? el("p", { class: "lx-muted" }, empty) : null;
   return el("section", { class: "lx-streak-daypart", "data-key": key, "aria-live": "polite", "aria-busy": known ? undefined : "true" }, el("h2", { class: "lx-streak-day-title" }, title), body);
 }
@@ -272,7 +272,7 @@ export function streakSettings(page, params = {}) {
         { class: "lx-stack" },
         el("h2", { class: "lx-sheet-title" }, "How your streak counts"),
         el("p", {}, "A day counts once you finish one thing: a study session, or 5 minutes of reading. A day starts at 4 am, so a late night counts for the day before."),
-        el("p", {}, "Miss a day and the streak is dead 💀. No rest days, no second chances. You keep your longest, and a new run starts the next time you study."),
+        el("p", {}, "Miss a day and the streak is dead 💀. The only way out is a streak freeze from the shop, which gets used up by itself. You keep your longest, and a new run starts the next time you study."),
         el("p", {}, "Going away, or ill? Pause it first. Paused days neither count nor break it."),
       ),
     );

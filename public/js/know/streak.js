@@ -57,7 +57,8 @@ export const addDays = (key, n) => keyOfNumber(dayNumber(key) + n);
  *   before   day keys studied before the log began (each counts as one thing)
  *   pauses   [{ from, to }] (day keys, both included)
  *   today    the day key it's computed for
- *   strict   no rest days and no mending: a missed day ends the run (only a pause holds it)
+ *   strict   no rest days and no mending: a missed day ends the run (only a pause or a freeze holds it)
+ *   freezes  strict's: the day keys streak freezes were bought on; each saves one missed day, that day or a later one
  * Returns {
  *   days       the streak: days studied in this run (rest, mended and paused days hold it without adding)
  *   longest    the longest run ever, this one included
@@ -68,11 +69,12 @@ export const addDays = (key, n) => keyOfNumber(dayNumber(key) + n);
  *   need       finished things still needed today for it to count (0 once it does)
  *   done       finished things today
  *   pausedUntil  the last day of today's pause, when paused
+ *   freezes    freezes left; frozen: the days one saved ("rested" in statuses)
  *   statuses   { [dayKey]: "studied" | "rested" | "mended" | "paused" | "missed" } from the first day studied to today
  *              ("mended": a missed day covered by the day after it; "rested": one covered by a rest day)
  * }
  */
-export function streakOf({ things = {}, before = [], pauses = [], today, strict = false }) {
+export function streakOf({ things = {}, before = [], pauses = [], today, strict = false, freezes = [] }) {
   const count = new Map();
   for (const [key, n] of Object.entries(things)) if (isDayKey(key) && n > 0) count.set(key, (count.get(key) ?? 0) + n);
   for (const key of before) if (isDayKey(key) && !count.has(key)) count.set(key, 1);
@@ -81,7 +83,8 @@ export function streakOf({ things = {}, before = [], pauses = [], today, strict 
   const todayN = dayNumber(today);
   const studiedDays = [...count.keys()].map(dayNumber).filter((n) => n <= todayN);
   const statuses = {};
-  const out = { days: 0, longest: 0, rest: 0, nextRestIn: REST_EVERY, state: "none", need: 1, done: count.get(today) ?? 0, pausedUntil: null, statuses };
+  const out = { days: 0, longest: 0, rest: 0, nextRestIn: REST_EVERY, state: "none", need: 1, done: count.get(today) ?? 0, pausedUntil: null, freezes: freezes.length, frozen: [], statuses };
+  const ice = [...freezes].sort();
   if (!studiedDays.length) {
     const pause = pauseOf(today);
     if (pause) Object.assign(out, { state: "paused", pausedUntil: pause.to });
@@ -161,6 +164,11 @@ export function streakOf({ things = {}, before = [], pauses = [], today, strict 
       statuses[pending] = "missed";
       statuses[key] = "missed";
       broke();
+    } else if (strict && ice[0] <= key) {
+      ice.shift();
+      out.freezes = ice.length;
+      out.frozen.push(key);
+      statuses[key] = "rested";
     } else if (strict) {
       statuses[key] = "missed";
       broke();

@@ -13,6 +13,7 @@
 import { evidenceBefore, evidenceSince, onProgressChange } from "./progress.js";
 import { addDays, checkRecord, dayKey, recordKey, streakOf } from "../know/streak.js";
 import { registerSync } from "../sync.js";
+import { freezeDays } from "./xp.js";
 import { sampleKey } from "./sample-mode.js";
 
 /** The log's keys, as yours are named (the sample learner's are its own: sample-mode.js). */
@@ -22,7 +23,7 @@ const SINCE_KEY = sampleKey(DONE_KEYS.since);
 const READ_MINUTES = 5;
 const READ_GAP = 3 * 60_000; // a gap between page turns counts up to this much
 const TALK_TURNS = 3;
-/** This copy's streak has no mercy: a missed day ends it (know/streak.js strict). Only a pause holds it. */
+/** This copy's streak has no mercy: a missed day ends it (know/streak.js strict). Only a pause or a freeze from the shop holds it. */
 export const STRICT = true;
 const listeners = new Set();
 
@@ -238,7 +239,7 @@ export function streakNow({ now = Date.now() } = {}) {
     }
     if (day < until) before.add(day);
   }
-  return streakOf({ things: thingsPerDay(), before: [...before], pauses: pauses(), today: dayKey(now), strict: STRICT });
+  return streakOf({ things: thingsPerDay(), before: [...before], pauses: pauses(), today: dayKey(now), strict: STRICT, freezes: STRICT ? freezeDays() : [] });
 }
 
 /** Everything the log keeps, for Settings → Your data's export. */

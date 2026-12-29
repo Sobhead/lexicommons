@@ -41,7 +41,7 @@ const ok = (cond, what) => {
 // The flag themes as the app offers them: one per flag (India's stands for four languages), each palette worked out from its flag.
 const flagThemes = P.READY_THEMES.filter((t) => t.group === "flag").map((t) => ({ ...P.readyPalette(t.id), id: t.id, name: t.name, langs: t.langs }));
 const motifThemes = Object.entries(P.MOTIFS).map(([lang, t]) => ({ lang, ...t }));
-const ALL = [...P.GENERAL, ...P.SECRET_THEMES, ...motifThemes, ...flagThemes];
+const ALL = [...P.GENERAL, ...P.SECRET_THEMES, ...P.SHOP_THEMES, ...motifThemes, ...flagThemes];
 const unreadable = (theme) => P.contrastPairs(P.themeTokens(theme), theme).filter(([, a, b, ratio]) => P.contrast(a, b) < ratio - 1e-9);
 const MIN_APART = 0.12;
 

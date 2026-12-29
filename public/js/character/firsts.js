@@ -13,6 +13,7 @@
 
 import { TOKENS } from "./ink-tokens.js";
 import { motionOn } from "../lx/motion.js";
+import { outfit } from "./outfits.js";
 
 const KEY = "lx.tinta.firsts.v1";
 const KEEP = 8;
@@ -30,7 +31,9 @@ export const inkOf = () => {
   const style = getComputedStyle(document.documentElement);
   const scheme = style.colorScheme.includes("light") ? "light" : "dark";
   const set = Object.values(TOKENS).map((token) => style.getPropertyValue(token).trim());
-  return set.some(Boolean) ? `${scheme}:${set.join(",")}` : scheme;
+  const ink = set.some(Boolean) ? `${scheme}:${set.join(",")}` : scheme;
+  // What it's wearing (outfits.js) is part of its picture too.
+  return outfit() ? `${ink}/${outfit()}` : ink;
 };
 
 /** This build of the app: the ?v= its first script came with; null on a page without it (nothing is kept or read there). */

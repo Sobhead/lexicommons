@@ -518,6 +518,30 @@ export const SECRET_THEMES = [
     backdrop: [["glow", "#f0c040", 0.24, 50, -6, 50], ["lines", "#f0c040", 0.025, 40, 60]] },
   { id: "secret-galaxy", name: "Galaxy", about: "Deep space, a violet nebula and far stars", scheme: "dark", canvas: "#080a1c", ink: "#e8eaff", accent: "#8e8bff", accent2: "#5fd4e8",
     backdrop: [["stars", 0.4, 26], ["glow", "#8e4dff", 0.24, 22, 4, 48], ["glow", "#2f8fd0", 0.14, 88, 26, 40]] },
+  { id: "secret-yokai", name: "Yokai fire", about: "Blue ghost flames drifting through a black forest", scheme: "dark", canvas: "#07110f", ink: "#e2f5ee", accent: "#4fe0b5", accent2: "#7aa8ff",
+    backdrop: [["glow", "#4fe0b5", 0.18, 18, 62, 34], ["glow", "#7aa8ff", 0.16, 84, 18, 38]] },
+  { id: "secret-blood-moon", name: "Blood moon", about: "A red moon low over a black sea", scheme: "dark", canvas: "#150609", ink: "#f9e4e2", accent: "#ff5a4a", accent2: "#f2a65a",
+    backdrop: [["glow", "#ff5a4a", 0.32, 80, 2, 32], ["lines", "#ff5a4a", 0.03, 46, 92]] },
+];
+
+/** Themes only the shop sells, for coins (study/shop.js): in Settings → Appearance once bought. */
+export const SHOP_THEMES = [
+  { id: "shop-tokyo", name: "Tokyo rain", about: "Wet streets at night, a magenta sign and a blue one", scheme: "dark", canvas: "#0a0d1a", ink: "#e8ecff", accent: "#ff5fc8", accent2: "#4db8ff",
+    backdrop: [["glow", "#ff5fc8", 0.2, 12, 4, 40], ["glow", "#4db8ff", 0.2, 90, 12, 42], ["lines", "#4db8ff", 0.03, 12, 0]] },
+  { id: "shop-torii", name: "Torii", about: "Vermilion gates one after another into the woods", scheme: "dark", canvas: "#1a0f0a", ink: "#fbeadd", accent: "#ff6a3c", accent2: "#a7c17a",
+    backdrop: [["glow", "#ff6a3c", 0.28, 50, -8, 54]] },
+  { id: "shop-fuji", name: "Mount Fuji", about: "First light on the snow, a pale pink sky", scheme: "light", canvas: "#f4f1f8", ink: "#1f2340", accent: "#4a63b8", accent2: "#c8506e",
+    backdrop: [["glow", "#ff9db0", 0.26, 50, -4, 56]] },
+  { id: "shop-ramen", name: "Ramen shop", about: "Midnight broth, a paper lantern and scallions", scheme: "dark", canvas: "#1c100a", ink: "#fff0dc", accent: "#ff9f38", accent2: "#8fcf6a",
+    backdrop: [["glow", "#ff9f38", 0.26, 84, 0, 40], ["glow", "#e0452f", 0.16, 10, 6, 34]] },
+  { id: "shop-bamboo", name: "Bamboo", about: "Tall green stems, the light coming down between them", scheme: "light", canvas: "#eef5e6", ink: "#17301c", accent: "#2f7d3c", accent2: "#96701c",
+    backdrop: [["glow", "#a8d86a", 0.24, 24, -2, 48]] },
+  { id: "shop-manga", name: "Manga", about: "Black ink on white paper and one loud red", scheme: "light", canvas: "#fbfbf9", ink: "#0d0d0f", accent: "#d4141f", accent2: "#33343a",
+    backdrop: [["grid", "#0d0d0f", 0.045, 14]] },
+  { id: "shop-indigo", name: "Indigo cloth", about: "Boro patches in deep indigo with white stitches", scheme: "dark", canvas: "#0c1733", ink: "#e9eefb", accent: "#7ea6ff", accent2: "#e8d9b0",
+    backdrop: [["grid", "#e9eefb", 0.05, 56], ["glow", "#7ea6ff", 0.12, 80, 0, 46]] },
+  { id: "shop-mecha", name: "Mecha", about: "Gunmetal plates, warning yellow, a cold blue eye", scheme: "dark", canvas: "#14171c", ink: "#eaeef2", accent: "#ffcf33", accent2: "#5cc8ff",
+    backdrop: [["grid", "#eaeef2", 0.03, 44], ["glow", "#5cc8ff", 0.14, 86, 0, 32]] },
 ];
 
 /**
@@ -687,10 +711,11 @@ const FLAG_BY_ID = new Map(FLAG_SETS.map((f) => [f.id, f]));
 export const READY_THEMES = [
   ...GENERAL.map((t) => ({ id: t.id, name: t.name, about: t.about, group: "general", base: baseOf(t) })),
   ...SECRET_THEMES.map((t) => ({ id: t.id, name: t.name, about: t.about, group: "secret", base: baseOf(t) })),
+  ...SHOP_THEMES.map((t) => ({ id: t.id, name: t.name, about: t.about, group: "shop", base: baseOf(t) })),
   ...Object.entries(MOTIFS).map(([lang, m]) => ({ id: m.id, name: m.name, about: m.about, group: "motif", lang, base: baseOf(m) })),
   ...FLAG_SETS.map((f) => ({ id: f.id, name: f.name, about: "", group: "flag", flag: f.flag, langs: f.langs, base: flagIsLight(f.colors) ? "paper" : "graphite" })),
 ];
-const PALETTES = new Map([...GENERAL, ...SECRET_THEMES, ...Object.values(MOTIFS)].map((t) => [t.id, t]));
+const PALETTES = new Map([...GENERAL, ...SECRET_THEMES, ...SHOP_THEMES, ...Object.values(MOTIFS)].map((t) => [t.id, t]));
 const BY_ID = new Map(READY_THEMES.map((t) => [t.id, t]));
 export const READY_IDS = READY_THEMES.map((t) => t.id);
 /** A language's motif theme, or null. */

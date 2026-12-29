@@ -39,6 +39,9 @@ import { clearRemovedTexts } from "../read/text-inbox.js";
 import { bankExport, clearBanks } from "../read/bank.js";
 import { streakExport, streakNow } from "../study/done.js";
 import { streakSettings } from "./settings-streak.js";
+import { shopPage } from "../study/shop-ui.js";
+import { tablePage } from "../study/table-ui.js";
+import { RELEASES, VERSION } from "./releases.js";
 import { emailPage, emailRows } from "./settings-email.js";
 import { installAboutRow, installSettings, thisDevice } from "./settings-install.js";
 import { GAMES, planSession } from "../study/plan.js";
@@ -73,10 +76,10 @@ import { readSample, sampleOn } from "../study/sample-mode.js";
 import { newVersionReady, onNewVersionReady, reloadIntoNewVersion, runningVersion } from "./new-version.js";
 import { SAMPLE_PRESETS } from "../study/sample-learner.js";
 
-/** The version running: what the page's own script was asked for. */
+/** The version running: this copy's own number (releases.js), with its build, what the page's own script was asked for. */
 const appVersion = () => {
-  const v = runningVersion();
-  return v ? `v${v}` : "This copy";
+  const build = runningVersion();
+  return build ? `${VERSION} (build ${build})` : VERSION;
 };
 
 export const when = (ms) => (ms ? new Date(ms < 1e12 ? ms * 1000 : ms).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never");
@@ -1452,15 +1455,18 @@ function about(page, ctx) {
       : []),
   ];
   const first = ui.group(null, rows());
-  page.replaceChildren(ui.pageTitle("About", "Free and open source."), first, ui.group(null, [sourceRow()]), ui.group(null, [installAboutRow()]));
+  page.replaceChildren(ui.pageTitle("About", "Free and open source."), first, ...RELEASES.map(releaseNotes), ui.group(null, [sourceRow()]), ui.group(null, [installAboutRow()]));
   // Ready while the page is open: the row comes in its place.
   const dispose = onNewVersionReady(() => first.isConnected && first.replaceWith(ui.group(null, rows())));
   return { title: "About", dispose };
 }
 
+/** What a version brought. */
+const releaseNotes = ({ version, name, notes }) => el("section", { class: "lx-release" }, el("h2", {}, `${version} · ${name}`), el("ul", {}, notes.map((note) => el("li", {}, note))));
+
 /** The code the app runs, on GitHub: the AGPL offers it to everyone who uses the app. Opened in the browser, beside the app, with GitHub's
  * own mark as the sign-in button draws it (lx/brands.js). */
-const SOURCE_URL = "https://github.com/Imaginative-Prompting/lexicommons";
+const SOURCE_URL = "https://github.com/Sobhead/lexicommons";
 function sourceRow() {
   const holder = document.createElement("span");
   holder.innerHTML = SIGN_IN_WAYS.github.mark;
@@ -1622,6 +1628,8 @@ export function renderSettings(page, rest, ctx, params = {}) {
   else if (section === "study" && GAMES[sub]) view = gameSettings(page, sub, toGames);
   else if (section === "study") view = studyMenu(page);
   else if (section === "streak") view = streakSettings(page, params);
+  else if (section === "shop") view = shopPage(page);
+  else if (section === "table") view = tablePage(page);
   else if (section === "language") view = languageSettings(page);
   else if (section === "reminders") view = remindersSettings(page, params);
   else if (section === "storage") view = storage(page);

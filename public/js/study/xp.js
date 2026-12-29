@@ -2,11 +2,17 @@
 // functions; what you've won is kept on this device and in your account's copy (sync.js kind "xp"), so every device adds up the same.
 //   xp:<id>     what one session won: { at, day, xp }
 //   chest:<id>  what a chest held: { at, day, win: "xp" | "boost" | "theme", what: XP, minutes, or a theme's id }
+//   buy:<id>    something bought (study/shop.js): { at, day, what, cost }, a bet's daily goal with it
+//   table:<day>:<device>  the blackjack table that day on one device (study/table.js): { at, day, hands, bet, pay }, coins staked and paid back
 //   goal        the daily goal you chose: { at, xp }
+//   wear        what Tinta wears: { at, what } ("" for nothing)
+// Coins are worked out from these, never kept: one for every XP ever won, less what was bought, with what the table and bets paid.
 // Nothing here changes what you know: the scheduler (progress.js) never reads it.
 
 import { dayKey, isDayKey } from "../know/streak.js";
-import { registerSync } from "../sync.js";
+import { deviceTag, registerSync } from "../sync.js";
+import { wearOutfit } from "../character/outfits.js";
+import { BET, CHEST, FREEZE, OUTFITS, PRICES, betNow, rankOf, rollBought } from "./shop.js";
 import { SECRET_THEMES } from "../lx/theme-presets.js";
 import { sampleKey } from "./sample-mode.js";
 
@@ -62,12 +68,14 @@ const listeners = new Set();
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    if (saved && typeof saved === "object") return { things: saved.things ?? {}, goal: saved.goal ?? null };
+    if (saved && typeof saved === "object") return { things: saved.things ?? {}, goal: saved.goal ?? null, wear: saved.wear ?? null };
   } catch {}
-  return { things: {}, goal: null };
+  return { things: {}, goal: null, wear: null };
 }
 let kept = load();
+wearOutfit(kept.wear?.what);
 function save() {
+  wearOutfit(kept.wear?.what);
   try {
     localStorage.setItem(KEY, JSON.stringify(kept));
   } catch {
@@ -79,6 +87,7 @@ if (typeof addEventListener === "function") {
   addEventListener("storage", (event) => {
     if (event.key !== KEY) return;
     kept = load();
+    wearOutfit(kept.wear?.what);
     for (const fn of listeners) fn();
   });
 }
@@ -110,7 +119,80 @@ export function xpNow(now = Date.now()) {
     total += worth(thing);
     if (thing.day === day) today += worth(thing);
   }
-  return { total, today, goal: kept.goal?.xp ?? GOAL, ...levelOf(total), boost: boostUntil(now) };
+  const { level, into, size } = levelOf(total);
+  return { total, today, goal: kept.goal?.xp ?? GOAL, level, into, size, rank: rankOf(level).name, boost: boostUntil(now), coins: coinsNow(now) };
+}
+
+// ---------- coins (study/shop.js, study/table.js) ----------
+
+const bought = (what) => Object.entries(kept.things).filter(([key, thing]) => key.startsWith("buy:") && thing.what === what).map(([, thing]) => thing);
+/** The XP won on each day. */
+function perDay() {
+  const days = {};
+  for (const thing of Object.values(kept.things)) if (worth(thing)) days[thing.day] = (days[thing.day] ?? 0) + worth(thing);
+  return days;
+}
+/** The bet made last, and how it stands: { day, goal, state, met }, or null. */
+export function betStands(now = Date.now()) {
+  const last = bought(BET.what).sort((a, b) => b.at - a.at)[0];
+  return last ? { ...last, ...betNow(last, perDay(), dayKey(now)) } : null;
+}
+/** The coins you have. */
+export function coinsNow(now = Date.now()) {
+  let coins = 0;
+  for (const [key, thing] of Object.entries(kept.things)) {
+    if (key.startsWith("buy:")) coins -= thing.cost;
+    else if (key.startsWith("table:")) coins += thing.pay - thing.bet;
+    else coins += thing.win === "coins" ? thing.what : worth(thing);
+  }
+  const bets = bought(BET.what);
+  if (bets.length) {
+    const days = perDay();
+    for (const bet of bets) if (betNow(bet, days, dayKey(now)).state === "won") coins += BET.pays;
+  }
+  return Math.max(0, coins);
+}
+/** The days streak freezes were bought on, first first (know/streak.js uses them up). */
+export const freezeDays = () => bought(FREEZE.what).map((thing) => thing.day).sort();
+/** What's yours of the shop's outfits and themes: "outfit:<id>", "theme:<id>". */
+export const owned = (what) => bought(what).length > 0;
+export const ownedThemes = () => [...PRICES.keys()].filter((what) => what.startsWith("theme:") && owned(what)).map((what) => what.slice(6));
+export const wearing = () => kept.wear?.what || null;
+
+/** Buys one thing. Returns { ok: true, chest? } or { ok: false } when there aren't the coins for it (or it's yours already). */
+export function buy(what) {
+  const cost = PRICES.get(what);
+  if (cost === undefined || coinsNow() < cost) return { ok: false };
+  if (what.includes(":") && owned(what)) return { ok: false };
+  if (what === BET.what && betStands()?.state === "on") return { ok: false };
+  add("buy", { what, cost, ...(what === BET.what ? { goal: kept.goal?.xp ?? GOAL } : {}) });
+  let chest = null;
+  if (what === CHEST.what) {
+    chest = rollBought({ won: wonThemes(), minutes: BOOST_MINUTES });
+    add("chest", chest);
+  }
+  if (what.startsWith("outfit:")) kept.wear = { at: Date.now(), what: what.slice(7) };
+  save();
+  return { ok: true, chest };
+}
+/** Puts an outfit of yours on Tinta, or none (null). */
+export function wear(id) {
+  if (id && !owned(`outfit:${id}`)) return;
+  kept.wear = { at: Date.now(), what: id ?? "" };
+  save();
+}
+
+/** The table today, on every device: hands dealt. */
+export const handsToday = (now = Date.now()) => Object.entries(kept.things).reduce((sum, [key, thing]) => (key.startsWith("table:") && thing.day === dayKey(now) ? sum + thing.hands : sum), 0);
+/** Coins put down at the table (hands: a hand dealt with them) or paid back, on this device's record for the day. */
+export function atTable({ hands = 0, bet = 0, pay = 0 }, now = Date.now()) {
+  if (bet > coinsNow(now)) return false;
+  const day = dayKey(now);
+  const key = `table:${day}:${deviceTag() ?? "00000000"}`;
+  const was = kept.things[key] ?? { hands: 0, bet: 0, pay: 0 };
+  kept.things[key] = { at: Math.max(now, (was.at ?? 0) + 1), day, hands: was.hands + hands, bet: was.bet + bet, pay: was.pay + pay };
+  save();
+  return true;
 }
 
 /** Chooses the daily goal. */
@@ -166,7 +248,7 @@ export function xpRun() {
 
 // ---------- on your other devices (sync.js) ----------
 
-const THING = /^(xp|chest):[0-9a-f]{16}$/;
+const THING = /^(?:(xp|chest|buy):[0-9a-f]{16}|(table):\d{4}-\d{2}-\d{2}:[0-9a-f]{8})$/;
 const whole = (n, most) => Number.isInteger(n) && n > 0 && n <= most;
 const only = (value, fields) => value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).sort().join() === fields;
 
@@ -175,10 +257,15 @@ export function checkXpRecord(record, key) {
   if (!record || record.gone || !Number.isFinite(record.at) || record.at <= 0 || record.at > 8.64e15) return false;
   const v = record.value;
   if (key === "goal") return only(v, "xp") && GOALS.some((goal) => goal.xp === v.xp);
-  const kind = THING.exec(String(key))?.[1];
+  if (key === "wear") return only(v, "what") && (v.what === "" || OUTFITS.some((outfit) => outfit.id === v.what));
+  const named = THING.exec(String(key));
+  const kind = named?.[1] ?? named?.[2];
   if (!kind || !isDayKey(v?.day)) return false;
   if (kind === "xp") return only(v, "day,xp") && whole(v.xp, DAY_XP_MOST);
+  if (kind === "buy") return PRICES.get(v.what) === v.cost && (v.what === BET.what ? only(v, "cost,day,goal,what") && GOALS.some((goal) => goal.xp === v.goal) : only(v, "cost,day,what"));
+  if (kind === "table") return only(v, "bet,day,hands,pay") && key.startsWith(`table:${v.day}:`) && [v.hands, v.bet, v.pay].every((n) => n === 0 || whole(n, 1_000_000));
   if (!only(v, "day,what,win")) return false;
+  if (v.win === "coins") return whole(v.what, 600);
   if (v.win === "theme") return SECRET_THEMES.some((theme) => theme.id === v.what);
   return v.win === "xp" ? whole(v.what, 100) : v.win === "boost" && v.what === BOOST_MINUTES;
 }
@@ -192,6 +279,7 @@ export const xpSync = {
   records() {
     const out = {};
     for (const [key, { at, ...value }] of Object.entries(kept.things)) if (THING.test(key)) out[key] = { at, value };
+    if (kept.wear) out.wear = { at: kept.wear.at, value: { what: kept.wear.what } };
     if (kept.goal) out.goal = { at: kept.goal.at, value: { xp: kept.goal.xp } };
     return out;
   },
@@ -199,6 +287,7 @@ export const xpSync = {
   apply(newer) {
     for (const [key, record] of Object.entries(newer)) {
       if (key === "goal") kept.goal = { at: record.at, xp: record.value.xp };
+      else if (key === "wear") kept.wear = { at: record.at, what: record.value.what };
       else if (THING.test(key)) kept.things[key] = { at: record.at, ...record.value };
     }
     applying = true;

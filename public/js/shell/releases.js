@@ -1,0 +1,17 @@
+// This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
+export const RELEASES = [
+  {
+    version: "1.1",
+    name: "The coin update",
+    notes: [
+      "Coins: every XP you've ever won is a coin too",
+      "A shop: streak freezes, mystery chests, double or nothing, outfits for Tinta and 8 new themes",
+      "Japanese blackjack against Tinta, with the numbers read out loud",
+      "Ranks, from Rookie to Shogun",
+      "2 more secret themes in chests",
+      "A reminder every hour until your daily goal is done",
+    ],
+  },
+  { version: "1.0", name: "The addictive update", notes: ["XP, combos, levels, the daily goal and chests", "A streak with no mercy", "Recordings for every Japanese word and sentence"] },
+];
+export const VERSION = RELEASES[0].version;

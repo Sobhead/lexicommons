@@ -9,7 +9,7 @@ import { el } from "./ui.js";
 import { icon, MEANING_ICON } from "./icons.js";
 import * as theme from "./theme.js";
 import { PARTS } from "./parts.js";
-import { wonThemes } from "../study/xp.js";
+import { ownedThemes, wonThemes } from "../study/xp.js";
 import { READY_THEMES, SECRET_THEMES, flagThemeOf, motifThemeOf, readyStandIn, readyTheme, readyTokens } from "./theme-presets.js";
 import { themeLabel, tileName } from "./theme-names.js";
 import { formatList, t } from "./i18n.js";
@@ -858,7 +858,10 @@ export function themePicker({ say, tinta = null }) {
     const general = READY_THEMES.filter((one) => one.group === "general");
     // The ones chests have given you (study/xp.js).
     const won = wonThemes();
+    const bought = ownedThemes();
     const secret = READY_THEMES.filter((one) => one.group === "secret" && won.includes(one.id));
+    const fromShop = READY_THEMES.filter((one) => one.group === "shop" && bought.includes(one.id));
+    const shopTitle = t("settings.appearance.shop");
     const secretTitle = t("settings.appearance.secret", { won: secret.length, all: SECRET_THEMES.length });
     const moreTitle = t("settings.appearance.more");
     const flag = flagThemeOf(learning());
@@ -895,6 +898,12 @@ export function themePicker({ say, tinta = null }) {
         ? [
             el("p", { class: "lx-choice-title" }, secretTitle),
             el("div", { class: "lx-swatches lx-ready-swatches", role: "group", "aria-label": secretTitle }, secret.map((one) => homeSwatch(one, { selected: inUse.kind === "built-in" && inUse.id === one.id, onclick: pick(one.id) }))),
+          ]
+        : []),
+      ...(fromShop.length
+        ? [
+            el("p", { class: "lx-choice-title" }, shopTitle),
+            el("div", { class: "lx-swatches lx-ready-swatches", role: "group", "aria-label": shopTitle }, fromShop.map((one) => homeSwatch(one, { selected: inUse.kind === "built-in" && inUse.id === one.id, onclick: pick(one.id) }))),
           ]
         : []),
       el("ul", { part: "list", class: "lx-theme-flags-row" }, ui.listRow({ title: t("settings.appearance.allFlags"), value: String(flagCount), href: "#settings/appearance/flags" })),

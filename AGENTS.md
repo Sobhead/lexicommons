@@ -2905,7 +2905,12 @@ migrations/       D1 schema
   kept; sync kind "xp") and `study/xp-ui.js`: XP, combos, levels, a daily goal, chests, secret themes (`theme-presets.js` SECRET_THEMES). The streak is
   strict (`done.js` STRICT: a missed day ends it, a pause holds it), and `PUSHY_REMINDERS` ("true" in free/wrangler.jsonc) turns on the hourly, ever
   angrier reminders (from your time until quiet hours, until the day's XP goal is met) and the evening's last call. Still held: quiet hours, two a day of
-  every other kind of notification, stopping after 7 days unanswered, and pausing. `test-xp.mjs`.
+  every other kind of notification, stopping after 7 days unanswered, and pausing. `test-xp.mjs`. Since 1.1 (`shell/releases.js` holds this copy's own version
+  number and notes, shown in Settings → About: add an entry with every release): coins (one for every XP, worked out from the records, never kept), the shop
+  (`study/shop.js` rules, `study/shop-ui.js`, `#settings/shop`), streak freezes (`know/streak.js` freezes; reported to the server as pauses), blackjack with
+  cards numbered in Japanese (`study/table.js`, `study/table-ui.js`, `#settings/table`: coins only, never money, and only hands that day's studying earned), and
+  Tinta's outfits (`character/outfits.js`, `character/outfit-art.js`, drawn through `dressWith` in the rig's inkdrop.js, this copy's own addition: put it back
+  if the rig is ever exported again). `test-shop.mjs`.
 - **The streak never pressures** (chosen 1 Nov 2026): no warning, countdown,
   loss count, purchase or sad character, anywhere. A day counts with one finished thing (study/done.js), starts at 4 am,
   and is held by an earned rest day, mending (two things the next day) or a pause; a break is day 1 again. Its rules

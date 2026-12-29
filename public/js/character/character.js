@@ -47,6 +47,8 @@ import { hasFirst, inkOf, keepFirst, kindOf, placed } from "./firsts.js";
 import { inkKey, publishInk, readInk } from "./ink.js";
 import { BEAT, REST, pokeLength } from "./rig/inkdrop/poke.js";
 import { sharpen } from "./sharpen.js";
+import { onOutfit, outfit } from "./outfits.js";
+import "./outfit-art.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -121,6 +123,7 @@ const redrawAll = () => {
   wake();
 };
 new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+onOutfit(redrawAll);
 matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", redrawAll);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
 
@@ -816,7 +819,7 @@ class Tinta extends HTMLElement {
 
   /** A state's still, drawn once per theme: a redraw puts back the very same drawing. */
   stillOf(name) {
-    const key = `${name} ${inkKey(palette())}`;
+    const key = `${name} ${inkKey(palette())} ${outfit()}`;
     this.stills ??= new Map();
     if (!this.stills.has(key)) this.stills.set(key, this.clips()[name].still());
     return this.stills.get(key);

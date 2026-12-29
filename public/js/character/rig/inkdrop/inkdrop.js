@@ -339,6 +339,13 @@ function worldFlat(f, p, name = "world") {
  * y) } in `calls`, and { wave (its ripple), detail, points } in `draws`. */
 export const probe = { on: false, calls: [], draws: [] };
 
+// This copy's own addition to the rig: what Tinta wears (character/outfit-art.js), drawn over every body but a bare one (the splash) or one
+// turning into something else. With nothing on, the drawing is the rig's, byte for byte.
+let dress = null;
+export const dressWith = (draw) => { dress = draw; };
+/** The body's half width at a height h (33 to 93), as designed. */
+export const sizeAt = (h) => lerp(BELLY_R, NECK_R, (h - BELLY[1]) / CONE);
+
 export function drawDrop(pose = {}, palette = "dark") {
   const p = merge(NEUTRAL, pose);
   if (probe.on) probe.draws.push({ wave: p.liquid?.wave ?? 0, detail: p.detail ?? 1, points: p.points ?? null });
@@ -474,11 +481,25 @@ export function drawDrop(pose = {}, palette = "dark") {
   });
   const mc = X(mouthAt);
   if (f.eyeScale.every((v) => v < 0.02)) return g + `</g></g>`;
+  const worn = dress && !p.bare && !(p.morph?.t > 0.25) ? () => {
+    const deg = (p.lean * 0.3 * 180) / Math.PI;
+    const [a, b] = [X(eyeL), X(eyeR)];
+    const S = built.spine, n = built.nA, wide = sx * (1 + (p.wide ?? 0));
+    const low = built.rb - BELLY_LOW * (built.rb / BELLY_R) * p.bellyLow;
+    const at = (h) => {
+      const i = Math.min(n - 1, Math.round(((h - BELLY[1]) / CONE) * n));
+      const base = BELLY[1] - BELLY_LOW * (built.rb / BELLY_R) * p.bellyLow;
+      const c = X([S.x[i], S.y[i] - base]), up = X([S.x[i + 1], S.y[i + 1] - base]);
+      const k = (built.radii[i] / sizeAt(h)) * s;
+      return { x: c[0], y: -c[1], deg: (Math.atan2(up[0] - c[0], up[1] - c[1]) * 180) / Math.PI, sx: k * wide, sy: k * sy };
+    };
+    return dress({ eyes: { x: (a[0] + b[0]) / 2, y: -(a[1] + b[1]) / 2, deg, sx: eyeK * s * sx, sy: eyeK * s * sy }, at });
+  } : null;
   // Speaking, the mouth is bigger than its resting smile: it has to read at a card's corner.
   if (!mouthHidden && f.speak) g += speakingMouth({ c: mc, w: f.mouth.w * 1.8 * s * eyeK * sx, angle: ang, params: f.speak, tongue: f.tongue ?? "none" }, pal);
   else if (!mouthHidden) g += mouth({ c: mc, w: f.mouth.w * s * eyeK * sx, type: f.mouth.type, open: f.mouth.open, smile: f.mouth.smile, asym: f.mouth.asym * (p.flip ? -1 : 1), angle: ang }, pal);
   g += `</g></g>`;
-  return g;
+  return worn ? g + worn() : g;
 }
 
 export { svgDoc } from "../kit/svg.js";
