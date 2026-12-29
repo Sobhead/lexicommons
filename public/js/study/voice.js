@@ -855,8 +855,8 @@ const asSentence = (sound) => {
 /** Whether a sentence or a card is playing now (not a word by itself). */
 export const sentencePlaying = () => Boolean(current?.sentence);
 
-// A kana letter's own recording inside this copy (public/audio/kana-ja/), so a letter is heard even where the phone's voice says nothing.
-const kanaClip = (text, lang) => (lang === "ja" && /^[ぁ-ゖァ-ヺ][ゃゅょャュョ]?$/.test(text) ? `/audio/kana-ja/${[...text].map((c) => c.codePointAt(0).toString(16)).join("-")}.mp3` : null);
+// A kana letter's own recording inside this copy (public/audio/kana/, LICENSES.md there), so a letter is heard even where the phone's voice says nothing.
+const kanaClip = (text, lang) => (lang === "ja" && /^[ぁ-ゖァ-ヺ][ゃゅょャュョ]?$/.test(text) ? `/audio/kana/${[...text].map((c) => c.codePointAt(0).toString(16)).join("-")}.mp3` : null);
 
 // This copy's own recordings of the Japanese packs' words and sentences (public/audio/ja/), for where the phone's voice says nothing.
 // (Read again when the app comes back into view after a while: an update can record them again under new names, and an app left open would go on

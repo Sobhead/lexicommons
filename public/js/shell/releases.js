@@ -1,6 +1,15 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.2.7",
+    name: "Clear letters",
+    notes: [
+      "The basic hiragana and katakana are said by a real person now",
+      "The other sounds (が, ぱ, きゃ and so on) have a new, clearer voice",
+      "Letters are as loud as the words in lessons",
+    ],
+  },
+  {
     version: "1.2.6",
     name: "Know where you are",
     notes: [

@@ -2921,7 +2921,8 @@ migrations/       D1 schema
   Since 1.2.4, Japanese's lessons are one point each (at most 4 new things; `lesson.js` GENTLE: every new word alone first, 10 to 12 questions). A lesson that was
   split has parts `<id>-a`, `<id>-b` and its last part under the old id, so a finished lesson stays finished; never renumber them. `test-training.mjs`.
   Since 1.2.5, Japanese's words and sentences (`public/audio/ja/`, `index.json`) are Kokoro's voice with Open JTalk's melody (`LICENSES.md` there); a clip's name changes
-  when its sound does, since phones keep clips by name. Single kana (`kana-ja/`) stay Open JTalk's: the new voice alone on one letter didn't test clear.
+  when its sound does, since phones keep clips by name. Single kana
+  (`public/audio/kana/`) are a person's (the 45 basic sounds, Fukujinzuke, CC BY 4.0: the credit in Settings → About stays) and Kokoro's for the rest, each cut out of a longer sound.
   Since 1.2.6, Start lessons over (Settings → Study; `path-place.js` restart, `test-restart.mjs`): a moment kept with the language's place, before which its answers (but cards')
   and finished lessons don't count; nothing is deleted, so it can be taken back. A lesson done again is logged as `<id>@<when>`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote

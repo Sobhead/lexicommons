@@ -1506,11 +1506,17 @@ function about(page, ctx) {
       : []),
   ];
   const first = ui.group(null, rows());
-  page.replaceChildren(ui.pageTitle("About", "Free and open source."), first, ...RELEASES.map(releaseNotes), ui.group(null, [sourceRow()]), ui.group(null, [installAboutRow()]));
+  page.replaceChildren(ui.pageTitle("About", "Free and open source."), first, ...RELEASES.map(releaseNotes), lettersCredit(), ui.group(null, [sourceRow()]), ui.group(null, [installAboutRow()]));
   // Ready while the page is open: the row comes in its place.
   const dispose = onNewVersionReady(() => first.isConnected && first.replaceWith(ui.group(null, rows())));
   return { title: "About", dispose };
 }
+
+/** Who says the hiragana and katakana (public/audio/kana/LICENSES.md): the recordings' license asks for it. */
+const lettersCredit = () => {
+  const link = (href, words) => el("a", { href, target: "_blank", rel: "noopener" }, words);
+  return el("p", { class: "lx-small lx-muted" }, "Basic hiragana and katakana said by ", link("https://commons.wikimedia.org/wiki/User:Fukujinzuke", "Fukujinzuke"), " for Lingua Libre, ", link("https://creativecommons.org/licenses/by/4.0/", "CC BY 4.0"), ", trimmed and made louder.");
+};
 
 /** What a version brought. */
 const releaseNotes = ({ version, name, notes }) => el("section", { class: "lx-release" }, el("h2", {}, `${version} · ${name}`), el("ul", {}, notes.map((note) => el("li", {}, note))));
