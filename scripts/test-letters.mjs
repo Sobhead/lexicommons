@@ -2,7 +2,7 @@
 // picture, its own or what it's made of; every picture plain shapes; the lookalikes real letters; every word to read sayable, recorded, and offered
 // only once its letters are met; the wrong readings never the right one. Exit 0 = pass.
 import { readFileSync } from "node:fs";
-import { ALIKE, alikeReady, canRead, lettersIn, madeLine, madeOf, misreadings, rowsOf, soundOut } from "../public/js/study/letters.js";
+import { ALIKE, alikeReady, canRead, lettersIn, madeLine, madeOf, masteryOf, misreadings, rowsOf, soundOut } from "../public/js/study/letters.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 const deck = new Map(read("packs/kana-ja.json").items.map((card) => [card.text, card.means]));
@@ -32,4 +32,14 @@ check("a word with a letter you haven't met isn't offered", canRead("ねこ", ne
 check("the first row already has words", words.filter(([word]) => canRead(word, new Set("あいうえお"))).length < 4 ? ["too few"] : []);
 check("wrong readings: three, none the right one", words.filter(([word]) => { const wrong = misreadings(word, all, sound); return new Set(wrong).size !== 3 || wrong.includes(soundOut(lettersIn(word), sound)); }).map(([word]) => word));
 check("コーヒー is koohii", soundOut(lettersIn("コーヒー"), sound) === "koohii" ? [] : [soundOut(lettersIn("コーヒー"), sound)]);
+// Mastered: right on three different days within thirty; the same day counts once; a miss, even on day 58, takes it away; a hint is no day.
+const DAY = 86_400_000;
+const start = new Date(2026, 10, 1, 12).getTime();
+const said = (...days) => days.map((day) => ({ at: start + Math.abs(day) * DAY, outcome: Object.is(day, -0) || day < 0 ? "wrong" : "right", skill: "read", help: "none" }));
+const stands = (rows, day) => { const { mastered, have, lost } = masteryOf(rows, start + day * DAY); return `${mastered} ${have} ${Boolean(lost)}`; };
+for (const [name, rows, day, want] of [
+  ["three days", said(0, 3, 10), 58, "true 3 false"], ["the same day three times", said(0, 0.01, 0.02), 1, "false 1 false"], ["three days spread too thin", said(0, 20, 40), 41, "false 2 false"],
+  ["missed on day 58", said(0, 3, 10, -58), 58, "false 0 true"], ["earned back", said(0, 3, 10, -58, 59, 60, 61), 61, "true 3 false"], ["a miss before it", said(0, 1, -2, 3), 3, "false 1 false"],
+  ["hints", said(0, 3, 10).map((row) => ({ ...row, help: "answer" })), 11, "false 0 false"], ["nothing yet", [], 0, "false 0 false"],
+]) check(`mastered: ${name}`, stands(rows, day) === want ? [] : [`${stands(rows, day)}, not ${want}`]);
 process.exit(failed ? 1 : 0);

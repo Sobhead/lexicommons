@@ -526,6 +526,10 @@
   .lx-letter-grand strong { color: var(--ink-1); font-size: var(--size-16); }
   .lx-letter-grand small { color: var(--ink-2); font-size: var(--size-14); }
   .lx-letter-grand-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 38px; }
+  .lx-letter-mastery { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-3); width: 100%; padding: var(--space-3); border-radius: 14px; background: var(--fill-active); text-align: center; }
+  .lx-letter-mastery strong { color: var(--ink-1); font-size: var(--size-16); }
+  .lx-letter-mastery p { width: 100%; margin: 0; color: var(--ink-2); font-size: var(--size-14); line-height: 1.4; }
+  .lx-letter-mastery[data-gold] .lx-mistake-ticks i[data-on] { border-color: #d9a514; background: #f7c948; color: #3a2a00; }
   /* The mistake book (study/mistakes-ui.js): a row a mistake, its two ticks at the end. */
   .lx-mistakes { display: grid; gap: var(--space-4); }
   .lx-mistakes > * { margin: 0; }

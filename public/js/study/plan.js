@@ -1941,6 +1941,8 @@ const FOCUSED = new Set(["practice", "quick", "reviews", "topic", "game", "slipp
 function plannedSession(mode, arg, now) {
   lastContext = null;
   if (mode === "deck") return deckSession(arg, now);
+  // All the letters you know (the Letters page).
+  if (mode === "letters") return deckSession("kana-ja", now, { all: true });
   const settings = getStudySettings();
   const allWays = Object.keys(WAYS);
   const onlyPlain = !ITEMS.length && mode === "practice" && (({ due, fresh }) => due.length + fresh.length > 0)(plainOfDay(now));

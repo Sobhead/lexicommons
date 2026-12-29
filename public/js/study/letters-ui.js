@@ -1,6 +1,6 @@
 // The letters page (#settings/letters, this copy's own) and the picture every Japanese letter is remembered by: the letter itself drawn into a
 // little scene, with a word that starts the way it's said. The deck's cards show it too (deck-steps.js letterHelp). On the page: every letter,
-// gold once you really know it (a whole row of gold pays coins, once), real words to read with the letters you know, and the ones that look
+// gold once it's mastered (a whole row of gold pays coins, once), real words to read with the letters you know, and the ones that look
 // alike side by side. The rules and the words around them are study/letters.js; the pictures are public/letters/ja.json (the letter shapes are
 // KanjiVG's, CC BY-SA 3.0; the drawings are this copy's own).
 
@@ -9,9 +9,12 @@ import { el } from "../lx/ui.js";
 import { play as playSound } from "../lx/sound.js";
 import { onContentChange } from "./content.js";
 import { finishedSession } from "./done.js";
-import { GOLD, GRAND, PRIZES, alikeReady, canRead, isKatakana, letterUnit, lettersIn, lettersOf, madeLine, madeOf, misreadings, rowsOf, soundOut } from "./letters.js";
+import { dayKey, dayNumber } from "../know/streak.js";
+import { lettersToday } from "./daily.js";
+import { deckOverview } from "./deck.js";
+import { GOLD, GRAND, MASTER_DAYS, PRIZES, alikeReady, canRead, isKatakana, letterUnit, lettersIn, lettersOf, madeLine, madeOf, masteryOf, misreadings, rowsOf, soundOut } from "./letters.js";
 import { allPacks } from "./packs.js";
-import { TESTS, record, unitState } from "./progress.js";
+import { TESTS, record, unitEvidence, unitState } from "./progress.js";
 import { SPEED } from "./quests.js";
 import { STAR } from "./trial.js";
 import { typedWord } from "./typed.js";
@@ -108,7 +111,19 @@ export function letterHelp(letter, { small = false, onReady } = {}) {
 // ---------- the page ----------
 
 const hear = (letter) => speakCard({ text: letter, lang: LANG });
-const LEVELS = ["New", "Just started", "Getting there", "Gold", "Gold"];
+const dayOf = (at) => new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+/** How far a letter is to mastered, in words. */
+function masteryLine({ mastered, since, have, today, lost }) {
+  if (mastered) return `Mastered since ${dayOf(since)}. Get it wrong and you have to earn it again.`;
+  const left = GOLD - have;
+  const more = `Get it right on ${left === GOLD ? `${GOLD} different days` : left === 1 ? "one more day" : `${left} more days`} to master it.`;
+  return [lost && !have ? "You had this one mastered, then missed it." : null, more, today ? "Today's is done." : null].filter(Boolean).join(" ");
+}
+/** When it comes back by itself. */
+function backLine(state, now = Date.now()) {
+  const days = dayNumber(dayKey(state.dueAt)) - dayNumber(dayKey(now));
+  return days <= 0 ? "Comes up today" : days === 1 ? "Comes back tomorrow" : `Comes back in ${days} days`;
+}
 
 export function lettersPage(page) {
   let alive = true;
@@ -119,7 +134,9 @@ export function lettersPage(page) {
   const go = (text, onclick, variant = "go") => ui.button(text, { variant, size: "lg", block: true, onclick });
   const cards = () => cardsByLetter();
   const soundOf = (letter) => cards().get(letter)?.means ?? "";
-  const levelOf = (card) => unitState(letterUnit(card.id), { lang: LANG }).level;
+  const masteryNow = (card) => masteryOf(unitEvidence(letterUnit(card.id), LANG));
+  // 3: mastered (gold). Under that, the days it has so far.
+  const levelOf = (card) => masteryNow(card).have;
   // Letters you've met: shown to you at least once.
   const metNow = () => {
     const met = new Set();
@@ -138,6 +155,9 @@ export function lettersPage(page) {
     const levels = new Map([...all.values()].map((card) => [card.text, levelOf(card)]));
     const gold = [...levels.values()].filter((level) => level >= GOLD).length;
     const met = metNow();
+    const known = [...all.values()].filter((card) => !unitState(letterUnit(card.id), { lang: LANG }).isNew).length;
+    const { due, again } = deckOverview(packHere());
+    const waiting = due + again;
     // A row that's all gold pays once.
     const rows = [...rowsOf(false), ...rowsOf(true)];
     const paid = rows.filter((row) => row.cells.every((cell) => !cell || levels.get(cell) >= GOLD) && !hasStar(LANG, row.id) && giveStar(LANG, row.id));
@@ -159,11 +179,12 @@ export function lettersPage(page) {
     let sort = "basic";
     body.replaceChildren(
       ...[
-        el("p", { class: "lx-kanji-count" }, el("strong", {}, String(gold)), ` of ${all.size} gold`),
+        el("p", { class: "lx-kanji-count" }, el("strong", {}, String(gold)), ` of ${all.size} mastered`),
         paid.length ? el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, paid.length === 1 ? "A whole row of gold!" : `${paid.length} rows of gold!`), ` +${paid.length * STAR.pays} coins`) : null,
         ...won.map((one) => el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, `${one.name}: gold!`), ` +${one.pays} coins${one.outfit ? `, and Tinta's ${PRIZES.find((prize) => prize.id === one.outfit).outfit.toLowerCase()}` : ""}`)),
         near?.at > 0 ? el("p", { class: "lx-muted lx-kanji-note" }, "Closest to gold: ", el("strong", { lang: LANG }, near.cells.join(" ")), ` (${near.have} of ${near.cells.length})`) : null,
-        ui.button("Practice letters", { variant: "go", size: "lg", block: true, href: "#study/session/deck/kana-ja" }),
+        known ? ui.button(known === 1 ? "Practice the letter I know" : `Practice all ${known} letters I know`, { variant: "go", size: "lg", block: true, href: "#study/session/letters?from=letters" }) : null,
+        ui.button(waiting ? `Today's letters: ${waiting} to review` : known ? (lettersToday(["kana-ja"]).reached ? "Quick round of letters" : "Learn new letters") : "Learn your first letters", { variant: known ? "gray" : "go", size: "lg", block: true, href: "#study/session/deck/kana-ja?from=letters" }),
         el(
           "div",
           { class: "lx-letter-doors" },
@@ -185,7 +206,7 @@ export function lettersPage(page) {
                 if (!cell) return el("span", { "aria-hidden": "true" });
                 const level = levels.get(cell) ?? 0;
                 const state = level >= GOLD ? "gold" : met.has(cell) ? "met" : "new";
-                return el("button", { type: "button", class: "lx-letter-cell", "data-state": state, "data-level": String(level), "aria-haspopup": "dialog", "aria-label": `${cell}, ${soundOf(cell)}, ${state === "new" ? "new" : LEVELS[level]}`, onclick: () => look(cell) }, ja(cell), el("small", {}, soundOf(cell).split(" ")[0]));
+                return el("button", { type: "button", class: "lx-letter-cell", "data-state": state, "data-level": String(level), "aria-haspopup": "dialog", "aria-label": `${cell}, ${soundOf(cell)}, ${state === "new" ? "new" : state === "gold" ? "mastered" : `right on ${level} of ${GOLD} days`}`, onclick: () => look(cell) }, ja(cell), el("small", {}, soundOf(cell).split(" ")[0]));
               }),
             ),
           ].filter(Boolean);
@@ -202,14 +223,15 @@ export function lettersPage(page) {
             el("div", {}, el("strong", {}, one.name), el("small", {}, had ? "Won ✓" : `${one.pays} coins${one.outfit ? ` and the ${PRIZES.find((prize) => prize.id === one.outfit).outfit.toLowerCase()}` : ""}`), el("span", { class: "lx-xp-bar", "aria-hidden": "true" }, fill), el("small", {}, `${one.have} of ${one.letters.length} gold`)),
           );
         }),
-        el("p", { class: "lx-small lx-muted" }, `Gold means you still know it after a week or two. A whole row of gold pays ${STAR.pays} coins. Letter shapes from `, el("a", { href: "https://kanjivg.tagaini.net", target: "_blank", rel: "noopener" }, "KanjiVG"), " by Ulrich Apel, CC BY-SA 3.0. The pictures are for remembering, not real history."),
+        el("p", { class: "lx-small lx-muted" }, `A letter turns gold when you master it: right on ${GOLD} different days within ${MASTER_DAYS} days. One wrong answer and you have to earn it again. A whole row of gold pays ${STAR.pays} coins. Letter shapes from `, el("a", { href: "https://kanjivg.tagaini.net", target: "_blank", rel: "noopener" }, "KanjiVG"), " by Ulrich Apel, CC BY-SA 3.0. The pictures are for remembering, not real history."),
       ].filter(Boolean),
     );
   }
 
   function look(letter) {
     const card = cards().get(letter);
-    const level = levelOf(card);
+    const mastery = masteryNow(card);
+    const state = unitState(letterUnit(card.id), { lang: LANG });
     const met = metNow();
     const words = data.words.filter(([word]) => lettersIn(word).includes(letter)).slice(0, 3);
     const layer = ui.sheetLayer({ label: `${letter}, ${card.means}` });
@@ -218,9 +240,18 @@ export function lettersPage(page) {
         "div",
         { class: "lx-letter-sheet" },
         el("button", { type: "button", class: "lx-letter-say", "aria-label": `Hear ${letter}`, onclick: () => hear(letter) }, ja(letter), el("strong", {}, card.means), el("span", { "aria-hidden": "true" }, "🔊")),
+        state.isNew
+          ? el("p", { class: "lx-muted lx-kanji-note" }, met.has(letter) ? "You've seen this one. Next you'll be asked." : "You haven't met this one yet")
+          : el(
+              "div",
+              { class: "lx-letter-mastery", "data-gold": mastery.mastered ? "" : undefined },
+              el("span", { class: "lx-mistake-ticks", role: "img", "aria-label": mastery.mastered ? "Mastered" : `${mastery.have} of ${GOLD} days` }, Array.from({ length: GOLD }, (_, i) => el("i", { "data-on": i < mastery.have ? "" : undefined }, i < mastery.have ? "✓" : ""))),
+              el("strong", {}, mastery.mastered ? "Mastered" : `${mastery.have} of ${GOLD}`),
+              el("p", {}, masteryLine(mastery)),
+              el("p", {}, backLine(state)),
+            ),
         letterHelp(letter),
         words.length ? el("div", { class: "lx-letter-uses" }, words.map(([word, means]) => el("button", { type: "button", class: "lx-kanji-word", "aria-label": `Hear ${word}`, onclick: () => speakWord(word, { lang: LANG }) }, el("span", { "aria-hidden": "true" }, "🔊"), ja(word, "lx-kanji-word-text"), el("span", {}, means)))) : null,
-        el("p", { class: "lx-muted lx-kanji-note" }, met.has(letter) ? LEVELS[level] : "You haven't met this one yet"),
       ),
     );
     layer.lxOpen();
@@ -387,6 +418,7 @@ export function lettersPage(page) {
   const off = onContentChange(() => alive && !run && data && !body.querySelector(".lx-letter-row") && !body.querySelector(".lx-kanji-over") && home());
   return {
     title: "Letters",
+    refresh: () => alive && !run && data && home(),
     back: { href: "#study", label: "Study" },
     ready,
     dispose() {

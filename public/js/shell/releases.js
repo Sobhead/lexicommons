@@ -1,6 +1,17 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6.1",
+    name: "Letters that come back",
+    notes: [
+      "Practice all the letters you know, from the Letters page. Every one is asked once, the ones you need most first",
+      "Fixed: a letter session could be the same one or two letters every time, while others you'd learned never came up. Now the ones you haven't seen for longest fill it",
+      "Letters come back on their day from 4 in the morning, not at the exact minute you learned them",
+      "Tap a letter to see how far it is to mastered: right on 3 different days within 30 days. Mastered letters turn gold. One wrong answer and you have to earn it again",
+      "It also says when the letter comes back",
+    ],
+  },
+  {
     version: "1.6",
     name: "The mistake book",
     notes: [

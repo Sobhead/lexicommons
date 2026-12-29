@@ -1,10 +1,38 @@
 // Japanese's letters beyond their deck (this copy's own; letters-ui.js draws it): the rows they're learned in, how the marked and combined ones are
 // made of the basic 46, the ones that look alike and how to tell them apart, and the real words to read with the letters you know. Pure.
 
+import { addDays, dayKey } from "../know/streak.js";
+
 const DECK = "kana-ja";
 export const letterUnit = (id) => `k:${DECK}/${id}`;
-/** A gold letter: known this well (scheduler.js levels: 3 is still known after ten days or so). */
+/** A gold letter is a mastered one: right on this many different days, within so many days. One wrong answer, whenever it is, and it's to be earned again. */
 export const GOLD = 3;
+export const MASTER_DAYS = 30;
+/**
+ * How far a letter is to mastered, from its answers in time order: { mastered, since (when), have (its days so far, 0–3), today (it's had today's),
+ * lost (when a mastered one was missed, until it's back) }.
+ */
+export function masteryOf(rows, now = Date.now()) {
+  let days = [];
+  let since = null;
+  let lost = null;
+  const recent = (at) => days.filter((day) => day > addDays(dayKey(at), -MASTER_DAYS));
+  for (const row of rows) {
+    if (row.skill === "sound" || row.activity === "marked") continue;
+    if (row.outcome === "wrong") {
+      if (since) lost = row.at;
+      since = null;
+      days = [];
+    } else if (row.outcome === "right" && row.help !== "answer" && !since) {
+      const day = dayKey(row.at);
+      if (days.includes(day)) continue;
+      days = [...recent(row.at), day];
+      if (days.length >= GOLD) [since, lost] = [row.at, null];
+    }
+  }
+  const today = days.includes(dayKey(now));
+  return { mastered: Boolean(since), since, have: since ? GOLD : recent(now).length, today, lost };
+}
 
 /** The big prizes of the letters page: every basic letter of a script gold leaves an outfit (never sold), and every letter there is, coins. */
 export const GRAND = [

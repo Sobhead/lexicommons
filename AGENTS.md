@@ -2927,7 +2927,7 @@ migrations/       D1 schema
   and finished lessons don't count; nothing is deleted, so it can be taken back. A lesson done again is logged as `<id>@<when>`.
   Since 1.3, Letters (`study/letters.js` rules, `study/letters-ui.js`, `#settings/letters`): a picture for each of the 92 basic kana, the letter's own strokes with a scene drawn
   behind and in front of them (`public/letters/ja.json`: 121 × 121 from -6, -12; strokes KanjiVG's, CC BY-SA 3.0, credited on the page), marked and combined ones shown by what
-  they're made of; also on the deck's new cards and under a miss (deck-steps.js letterHelp). Gold is level 3; a row all gold pays once, kept as `star:ja:letters/<row>`. Its reading
+  they're made of; also on the deck's new cards and under a miss (deck-steps.js letterHelp). Gold is mastered (letters.js masteryOf: right on 3 different days within 30, lost by one miss; since 1.6.1), and a letter session always fills up with known ones; a row all gold pays once, kept as `star:ja:letters/<row>`. Its reading
   words need a recording in `public/audio/ja/index.json`. `test-letters.mjs`.
   Since 1.4, daily quests (`study/quests.js` rules, `quests-now.js` today's, `quests-ui.js` Home's; kept in xp.js as `quests:`, `quest:`, `tally:`) and the speed round
   (`speed-ui.js`, `#settings/speed`, bests as `speed:<score>`). A quest never asks for what isn't open yet (KINDS' `can`); a game that should count calls its run's

@@ -165,7 +165,24 @@ await test("missed letters come back in the session and the next one, before any
   assert(fresh() === 2, `two left of seven: ${fresh()}`);
   setStudySetting("daily.letters", 0);
   assert(fresh() >= 3, `no limit: ${fresh()}`);
-  return "five missed, five asked again, none new; a day's number held";
+  // One letter left to learn and the day's number done: never it alone, the others you know come too, those not seen for longest first.
+  setStudySetting("daily.letters", 5);
+  say(["う"], "wrong");
+  const mixedIn = deck.deckSession("kana-ja").steps;
+  assert([..."あいうえお"].every((text) => mixedIn.some((s) => s.card?.text === text && s.game !== "card" || s.card?.text === text && s.meaning === "review")), `one missed, alone: ${mixedIn.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
+  // Due for the whole of its day, from 4 am: a letter learned in the evening is there the next morning, and not the same night.
+  const morning = new Date();
+  morning.setDate(morning.getDate() + 1);
+  morning.setHours(4, 30, 0, 0);
+  say(["う"], "right"), say(["う"], "right");
+  assert(deck.deckOverview(pack).due === 0, `due the same day: ${JSON.stringify(deck.deckOverview(pack))}`);
+  assert(deck.deckOverview(pack, +morning).due === 5, `the next morning: ${JSON.stringify(deck.deckOverview(pack, +morning))}`);
+  // Practice on all your letters: each once, none new, never graded by yourself.
+  say([..."かきくけこさしすせそ"], "right");
+  const every = deck.deckSession("kana-ja", Date.now(), { all: true }).steps;
+  assert(every.map((s) => s.card.text).sort().join("") === [..."あいうえおかきくけこさしすせそ"].sort().join(""), `all: ${every.map((s) => s.card.text).join("")}`);
+  assert(every.every((s) => s.game !== "card" && s.meaning !== "new"), `all, by: ${every.map((s) => s.game)}`);
+  return "five missed, five asked again, none new; a day's number held; never one alone; back the next morning; all fifteen at once";
 });
 
 await test("the catalog says a pack teaches a script (catalogueEntry, packRefs), so Home can hold its link before the pack is here", async () => {
