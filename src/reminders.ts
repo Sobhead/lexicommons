@@ -158,11 +158,27 @@ export function reminderWords(state: State, settings: Settings, today: string) {
 export type Message = { kind: "daily" | "ai" | "community" | "week" | "admin"; title: string; body: string; url: string; topic: string; ttl: number; urgency: "low" | "normal" | "high" };
 export type Queued = { id: string; kind: "ai" | "community"; title: string; body: string; url: string; at: number };
 
+/** A copy that asked for it (PUSHY_REMINDERS): each day missed in a row, the reminder gets sassier. The 7th is the last. */
+export function pushyWords(state: State) {
+  const lang = state.lang || "your language";
+  const levels: [string, string][] = [
+    [`Time for ${lang} 🙂`, "Five minutes. You've got this."],
+    ["Hey. You missed yesterday 👀", `Your ${lang} words noticed.`],
+    ["Two days now? 😐", "You had time to read this. So you have time for one lesson."],
+    ["Oh, so we're doing this 😤", "Your phone gets more attention than I do. Open the app."],
+    [`Do you even WANT to learn ${lang}? 😠`, "One. Lesson. That's all I'm asking."],
+    ["I'M NOT MAD 😡", "I am extremely mad. Lesson. Now."],
+    ["FINE. 💀", "This is my last message. You know where to find me."],
+  ];
+  const [title, body] = levels[Math.min(state.ignored, levels.length - 1)]!;
+  return { title, body };
+}
+
 /**
  * What to send now, and the state after it: { messages, state, done (queued ids sent or dropped), nextAt }. Pure (the
  * clock is `now`), so scripts/test-reminders.mjs runs every rule on a fake clock.
  */
-export function decide(settings: Settings, state: State, queue: Queued[], now: number) {
+export function decide(settings: Settings, state: State, queue: Queued[], now: number, pushy = false) {
   const tz = validZone(state.tz) ? state.tz : "UTC";
   const z = zoned(now, tz);
   const today = dayIn(now, tz);
@@ -191,10 +207,10 @@ export function decide(settings: Settings, state: State, queue: Queued[], now: n
     z.minutes < time + 3 * 60 && // a reminder late by hours (the phone off, the cron behind) isn't sent
     !quiet &&
     s.ignored < STOP_AFTER &&
-    (s.ignored < BACK_OFF || lastGap >= 2) &&
+    (pushy || s.ignored < BACK_OFF || lastGap >= 2) &&
     room();
   if (due) {
-    const words = reminderWords(s, settings, today);
+    const words = pushy ? pushyWords(s) : reminderWords(s, settings, today);
     messages.push({ kind: "daily", ...words, url: "/app/#study/session/day?from=push", topic: "daily", ttl: 3 * 3600, urgency: "normal" });
     s = { ...s, lastReminder: today, lastReminderAt: now, sentCount: s.sentCount + 1 };
   }
@@ -452,7 +468,7 @@ type Device = Subscription & { user_id: string; device: string };
 async function sendGroup(env: Env, vapid: Vapid, group: Row[], queued: Map<string, Queued[]>, devices: Map<string, Device[]>, now: number, fetcher: typeof fetch) {
   const plans = group.map((row) => {
     const read = parse(row.state, EMPTY_STATE);
-    const result = decide(readSettings(JSON.parse(row.settings)), read, queued.get(row.user_id) ?? [], now);
+    const result = decide(readSettings(JSON.parse(row.settings)), read, queued.get(row.user_id) ?? [], now, env.PUSHY_REMINDERS === "true");
     const subs = devices.get(row.user_id) ?? [];
     // The device used last gets them; else the one seen most recently.
     const sub = result.messages.length ? (subs.find((s) => s.device === result.state.device) ?? subs[0] ?? null) : null;

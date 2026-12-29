@@ -11,9 +11,20 @@ export { PracticeRoom } from "../src/index";
 // D1 on the free plan answers at most 50 queries a request, so setting up takes a few requests; each step is done once.
 const PER_REQUEST = 40;
 
-let ready: { secret: string } | null = null;
+type Ready = { secret: string; vapid: { publicKey: string; privateJwk: string } };
 
-async function prepare(db: D1Database): Promise<{ secret: string } | { left: number }> {
+let ready: Ready | null = null;
+
+// The key pair reminders are signed with (as scripts/vapid-keys.mjs makes it).
+async function makeVapid() {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  const raw = new Uint8Array((await crypto.subtle.exportKey("raw", pair.publicKey)) as ArrayBuffer);
+  const publicKey = btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const { kty, crv, x, y, d } = (await crypto.subtle.exportKey("jwk", pair.privateKey)) as JsonWebKey;
+  return { publicKey, privateJwk: JSON.stringify({ kty, crv, x, y, d }) };
+}
+
+async function prepare(db: D1Database): Promise<Ready | { left: number }> {
   if (ready) return ready;
   await db.batch([db.prepare("CREATE TABLE IF NOT EXISTS free_setup (step TEXT PRIMARY KEY, value TEXT)")]);
   const done = await db.prepare("SELECT step, value FROM free_setup").all<{ step: string; value: string | null }>();
@@ -36,11 +47,18 @@ async function prepare(db: D1Database): Promise<{ secret: string } | { left: num
     await db.prepare("INSERT INTO free_setup (step, value) VALUES ('secret', ?) ON CONFLICT DO NOTHING").bind(made).run();
     secret = (await db.prepare("SELECT value FROM free_setup WHERE step = 'secret'").first<string>("value"))!;
   }
-  return (ready = { secret });
+  let vapid = have.get("vapid");
+  if (!vapid) {
+    await db.prepare("INSERT INTO free_setup (step, value) VALUES ('vapid', ?) ON CONFLICT DO NOTHING").bind(JSON.stringify(await makeVapid())).run();
+    vapid = (await db.prepare("SELECT value FROM free_setup WHERE step = 'vapid'").first<string>("value"))!;
+  }
+  return (ready = { secret, vapid: JSON.parse(vapid) });
 }
 
-const withStores = (env: Env, secret: string): Env => ({
+const withStores = (env: Env, { secret, vapid }: Ready): Env => ({
   ...env,
+  VAPID_PUBLIC_KEY: env.VAPID_PUBLIC_KEY || vapid.publicKey,
+  VAPID_PRIVATE_JWK: env.VAPID_PRIVATE_JWK || vapid.privateJwk,
   UPLOADS: store(env.DB, "uploads"),
   LIBRARY: store(env.DB, "library", { assets: env.ASSETS, files: library }),
   UPLOAD_SIGNING_SECRET: env.UPLOAD_SIGNING_SECRET || secret,
@@ -49,7 +67,7 @@ const withStores = (env: Env, secret: string): Env => ({
 export default {
   async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
     const state = await prepare(env.DB);
-    if ("secret" in state) await worker.scheduled(controller, withStores(env, state.secret), ctx);
+    if ("secret" in state) await worker.scheduled(controller, withStores(env, state), ctx);
   },
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const state = await prepare(env.DB);
@@ -57,6 +75,6 @@ export default {
       const headers = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", Refresh: "2", "Retry-After": "2" };
       return new Response(`Setting up your copy of Lexicommons: ${state.left} steps left. This page reloads by itself.\n`, { status: 503, headers });
     }
-    return worker.fetch(request, withStores(env, state.secret), ctx);
+    return worker.fetch(request, withStores(env, state), ctx);
   },
 } satisfies ExportedHandler<Env>;

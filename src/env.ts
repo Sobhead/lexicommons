@@ -77,6 +77,7 @@ export interface Env {
   APPLE_PRIVATE_KEY?: string;
   // Web Push (src/reminders.ts): the VAPID key pair, made by scripts/vapid-keys.mjs (the public key's raw bytes,
   // base64url; the private key as a JWK). Without them reminders are off and the cron does nothing.
+  PUSHY_REMINDERS?: string;
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_JWK?: string;
   // The paid plan's Stripe keys (wrangler secret put): a restricted key, and the webhook endpoint's signing secret.

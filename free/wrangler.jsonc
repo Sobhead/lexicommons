@@ -116,7 +116,8 @@
     "APPLE_TEAM_ID": "",
     "APPLE_KEY_ID": "",
     "COMMUNITY_SHARING": "admins",
-    "SIGNUPS": "open"
+    "SIGNUPS": "open",
+    "PUSHY_REMINDERS": "true"
   },
   "triggers": {
     "crons": [
