@@ -1,6 +1,11 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6.3",
+    name: "Sound after",
+    notes: ["Letter cards stay quiet while you think. The sound plays when you tap Show how it's said, right before I knew it or Not yet"],
+  },
+  {
     version: "1.6.2",
     name: "Letters first",
     notes: [

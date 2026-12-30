@@ -124,6 +124,7 @@ export function deckStep(step, s) {
       if (s.current().revealed) return;
       shown.lxReveal();
       s.current().revealed = true;
+      if (script && s.settings.listening.cards) shown.lxPlay();
       if (help) help.hidden = false;
       if (help) s.fit();
       // Shown, its "?" leads the row: the card's drawer (what else it carried, the words in it).
@@ -147,7 +148,8 @@ export function deckStep(step, s) {
     if (help) help.hidden = true;
     const meeting = Boolean(help && step.first);
     s.show(s.prompt(meeting ? (step.back ? "Look again" : "A new letter") : script ? "Read it" : `Read it in ${learningName()}`, null), shown, ...(help ? [help] : []));
-    if (s.settings.listening.cards) shown.lxPlay();
+    // (A letter is said once it's shown how it's said: heard before, it's the answer given away.)
+    if (s.settings.listening.cards && !script) shown.lxPlay();
     s.setBar(null, el("div", { class: "lx-answer-actions" }, ui.button(script ? "Show how it's said" : "Show the other side", { variant: "white", size: "lg", block: true, icon: "eye", onclick: reveal })));
     if (meeting) reveal();
   }
