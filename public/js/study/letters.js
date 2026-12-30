@@ -1,7 +1,7 @@
 // Japanese's letters beyond their deck (this copy's own; letters-ui.js draws it): the rows they're learned in, how the marked and combined ones are
 // made of the basic 46, the ones that look alike and how to tell them apart, and the real words to read with the letters you know. Pure.
 
-import { addDays, dayKey } from "../know/streak.js";
+import { addDays, dayKey, dayNumber } from "../know/streak.js";
 
 const DECK = "kana-ja";
 export const letterUnit = (id) => `k:${DECK}/${id}`;
@@ -32,6 +32,39 @@ export function masteryOf(rows, now = Date.now()) {
   }
   const today = days.includes(dayKey(now));
   return { mastered: Boolean(since), since, have: since ? GOLD : recent(now).length, today, lost };
+}
+
+/**
+ * When a letter comes back by itself, in days (a day starts at 4 am): the day after it's learned, then each time it's right on its day, longer.
+ * One wrong answer and it starts over. Going over it before its day (a practice, a game) moves nothing, unless it's wrong.
+ */
+export const GAPS = [1, 3, 7, 14, 30, 60, 120];
+/**
+ * A letter's place in that, from its answers in time order: { isNew (never asked), missed (the last answer), right (how many), step (into GAPS),
+ * days (until it's back: 0 today or before, negative late), due }.
+ */
+export function letterClock(rows, now = Date.now()) {
+  let step = -1;
+  let back = null; // the day it's back, as a number
+  let missed = false;
+  let right = 0;
+  for (const row of rows) {
+    if (row.skill === "sound" || row.activity === "marked" || (row.outcome !== "right" && row.outcome !== "wrong")) continue;
+    const day = dayNumber(dayKey(row.at));
+    if (row.outcome === "wrong" || row.help === "answer") {
+      step = -1;
+      back = day;
+      missed = true;
+      continue;
+    }
+    right++;
+    missed = false;
+    if (back !== null && day < back) continue;
+    step = Math.min(step + 1, GAPS.length - 1);
+    back = day + GAPS[step];
+  }
+  const days = back === null ? null : back - dayNumber(dayKey(now));
+  return { isNew: back === null, missed, right, step, days, due: days !== null && days <= 0 };
 }
 
 /** The big prizes of the letters page: every basic letter of a script gold leaves an outfit (never sold), and every letter there is, coins. */

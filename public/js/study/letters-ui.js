@@ -9,10 +9,9 @@ import { el } from "../lx/ui.js";
 import { play as playSound } from "../lx/sound.js";
 import { onContentChange } from "./content.js";
 import { finishedSession } from "./done.js";
-import { dayKey, dayNumber } from "../know/streak.js";
-import { lettersToday } from "./daily.js";
-import { deckOverview } from "./deck.js";
-import { GOLD, GRAND, MASTER_DAYS, PRIZES, alikeReady, canRead, isKatakana, letterUnit, lettersIn, lettersOf, madeLine, madeOf, masteryOf, misreadings, rowsOf, soundOut } from "./letters.js";
+import { lettersStand } from "./deck.js";
+import { inDays, letterTiles, lettersGoal, lettersNow } from "./letters-card.js";
+import { GOLD, GRAND, MASTER_DAYS, PRIZES, alikeReady, canRead, isKatakana, letterClock, letterUnit, lettersIn, lettersOf, madeLine, madeOf, masteryOf, misreadings, rowsOf, soundOut } from "./letters.js";
 import { allPacks } from "./packs.js";
 import { TESTS, record, unitEvidence, unitState } from "./progress.js";
 import { SPEED } from "./quests.js";
@@ -120,9 +119,25 @@ function masteryLine({ mastered, since, have, today, lost }) {
   return [lost && !have ? "You had this one mastered, then missed it." : null, more, today ? "Today's is done." : null].filter(Boolean).join(" ");
 }
 /** When it comes back by itself. */
-function backLine(state, now = Date.now()) {
-  const days = dayNumber(dayKey(state.dueAt)) - dayNumber(dayKey(now));
-  return days <= 0 ? "Comes up today" : days === 1 ? "Comes back tomorrow" : `Comes back in ${days} days`;
+const backLine = ({ days, due, missed, right }) => (due || missed || right < 2 ? "Comes up today" : `Comes back ${inDays(days)}`);
+
+// When the letters you know come back: today, tomorrow, and on.
+const WHEN = [["Today", 0], ["Tomorrow", 1], ["In 2–3 days", 3], ["In 4–7 days", 7], ["Later", Infinity]];
+function comesBack({ comes }) {
+  const counts = WHEN.map(() => 0);
+  for (const [days, count] of comes) counts[WHEN.findIndex(([, most]) => days <= most)] += count;
+  const most = Math.max(1, ...counts);
+  return el(
+    "div",
+    { class: "lx-kana-when" },
+    el("h2", { class: "lx-letter-head" }, "When they come back"),
+    WHEN.map(([name], i) => {
+      const fill = el("span", { class: "lx-xp-bar-fill" });
+      fill.style.width = `${(counts[i] / most) * 100}%`;
+      return el("p", {}, el("span", {}, name), el("span", { class: "lx-xp-bar", "aria-hidden": "true" }, fill), el("b", {}, String(counts[i])));
+    }),
+    el("p", { class: "lx-small lx-muted" }, "Right on its day, a letter stays away longer: 1 day, 3, 7, 14, 30, then months. Wrong, and it starts again. Extra practice doesn't make it wait longer."),
+  );
 }
 
 export function lettersPage(page) {
@@ -156,8 +171,8 @@ export function lettersPage(page) {
     const gold = [...levels.values()].filter((level) => level >= GOLD).length;
     const met = metNow();
     const known = [...all.values()].filter((card) => !unitState(letterUnit(card.id), { lang: LANG }).isNew).length;
-    const { due, again } = deckOverview(packHere());
-    const waiting = due + again;
+    const stand = lettersStand(packHere());
+    const today = lettersNow();
     // A row that's all gold pays once.
     const rows = [...rowsOf(false), ...rowsOf(true)];
     const paid = rows.filter((row) => row.cells.every((cell) => !cell || levels.get(cell) >= GOLD) && !hasStar(LANG, row.id) && giveStar(LANG, row.id));
@@ -179,12 +194,12 @@ export function lettersPage(page) {
     let sort = "basic";
     body.replaceChildren(
       ...[
+        ...(today ? [letterTiles(today, "letters"), lettersGoal(today)] : []),
         el("p", { class: "lx-kanji-count" }, el("strong", {}, String(gold)), ` of ${all.size} mastered`),
         paid.length ? el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, paid.length === 1 ? "A whole row of gold!" : `${paid.length} rows of gold!`), ` +${paid.length * STAR.pays} coins`) : null,
         ...won.map((one) => el("p", { class: "lx-letter-paid", role: "status" }, el("strong", {}, `${one.name}: gold!`), ` +${one.pays} coins${one.outfit ? `, and Tinta's ${PRIZES.find((prize) => prize.id === one.outfit).outfit.toLowerCase()}` : ""}`)),
         near?.at > 0 ? el("p", { class: "lx-muted lx-kanji-note" }, "Closest to gold: ", el("strong", { lang: LANG }, near.cells.join(" ")), ` (${near.have} of ${near.cells.length})`) : null,
-        known ? ui.button(known === 1 ? "Practice the letter I know" : `Practice all ${known} letters I know`, { variant: "go", size: "lg", block: true, href: "#study/session/letters?from=letters" }) : null,
-        ui.button(waiting ? `Today's letters: ${waiting} to review` : known ? (lettersToday(["kana-ja"]).reached ? "Quick round of letters" : "Learn new letters") : "Learn your first letters", { variant: known ? "gray" : "go", size: "lg", block: true, href: "#study/session/deck/kana-ja?from=letters" }),
+        known ? ui.button(known === 1 ? "Practice the letter I know" : `Practice all ${known} letters I know`, { variant: "gray", size: "lg", block: true, href: "#study/session/letters?from=letters" }) : null,
         el(
           "div",
           { class: "lx-letter-doors" },
@@ -193,6 +208,8 @@ export function lettersPage(page) {
           met.size >= SPEED.least ? ui.button("Speed round", { variant: "gray", size: "lg", block: true, href: "#settings/speed" }) : null,
         ),
         words.length < 3 ? el("p", { class: "lx-muted lx-kanji-note" }, "Meet あ い う え お and you can read your first real words here.") : null,
+        known ? comesBack(stand) : null,
+        el("h2", { class: "lx-letter-head" }, "Every letter"),
         el("div", { class: "lx-letter-tabs", role: "group", "aria-label": "Script" }, tab("Hiragana", false), tab("Katakana", true)),
         ...rowsOf(katakana).flatMap((row) => {
           const head = row.sort !== sort ? el("h2", { class: "lx-letter-head" }, heads[row.sort]) : null;
@@ -248,7 +265,7 @@ export function lettersPage(page) {
               el("span", { class: "lx-mistake-ticks", role: "img", "aria-label": mastery.mastered ? "Mastered" : `${mastery.have} of ${GOLD} days` }, Array.from({ length: GOLD }, (_, i) => el("i", { "data-on": i < mastery.have ? "" : undefined }, i < mastery.have ? "✓" : ""))),
               el("strong", {}, mastery.mastered ? "Mastered" : `${mastery.have} of ${GOLD}`),
               el("p", {}, masteryLine(mastery)),
-              el("p", {}, backLine(state)),
+              el("p", {}, backLine(letterClock(unitEvidence(letterUnit(card.id), LANG)))),
             ),
         letterHelp(letter),
         words.length ? el("div", { class: "lx-letter-uses" }, words.map(([word, means]) => el("button", { type: "button", class: "lx-kanji-word", "aria-label": `Hear ${word}`, onclick: () => speakWord(word, { lang: LANG }) }, el("span", { "aria-hidden": "true" }, "🔊"), ja(word, "lx-kanji-word-text"), el("span", {}, means)))) : null,

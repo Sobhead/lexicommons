@@ -1943,6 +1943,8 @@ function plannedSession(mode, arg, now) {
   if (mode === "deck") return deckSession(arg, now);
   // All the letters you know (the Letters page).
   if (mode === "letters") return deckSession("kana-ja", now, { all: true });
+  // Hiragana or katakana alone: what's waiting of it, and its new ones.
+  if (mode === "hiragana" || mode === "katakana") return deckSession("kana-ja", now, { part: mode });
   const settings = getStudySettings();
   const allWays = Object.keys(WAYS);
   const onlyPlain = !ITEMS.length && mode === "practice" && (({ due, fresh }) => due.length + fresh.length > 0)(plainOfDay(now));

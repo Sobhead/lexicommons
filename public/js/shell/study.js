@@ -14,6 +14,7 @@ import { coverOfPack } from "../study/pack-format.js";
 import { loadPictures, pictureNode } from "../study/pictures.js";
 import { t } from "../lx/i18n.js";
 import { mayShare } from "./sharing.js";
+import { lettersCard, lettersNow } from "../study/letters-card.js";
 import { deckLine, deckOverview, decksHere, scriptFirst } from "../study/deck.js";
 import { quickPlay } from "../study/quick-play.js";
 import { dailyLine, dailyRow } from "../study/daily-ui.js";
@@ -119,10 +120,13 @@ function studyHome(page) {
   // A pack that teaches how the language is written (kana), while nothing's taught yet: first among the rows, saying what it's for, beside
   // the first lesson's door, never instead of it.
   const letters = scriptFirst(study.firstTime)?.pack.id ?? null;
+  // Japanese's letters have their own large buttons on top (letters-card.js), so their deck isn't a row too.
+  const kana = lettersNow();
   const decks = decksHere()
+    .filter((pack) => !kana || pack.id !== "kana-ja")
     .map((pack) => ({ pack, line: pack.id === letters && !deckOverview(pack).again ? `If ${learningName()}'s letters are new to you, start here` : deckLine(deckOverview(pack)) }))
     .sort((a, b) => (b.pack.id === letters) - (a.pack.id === letters));
-  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey(), dailyLine()]);
+  const key = JSON.stringify([learningName(), study, coming, instead, focusNow(), lessons.length, here, decks.map(({ pack, line }) => [pack.id, pack.name, line]), offerPlacement(coming), trainingKey(), dailyLine(), kana]);
   // The games follow what can play here themselves (quick-play.js); coming back, they look again.
   if (kept?.key === key && kept.games.parentNode === page) {
     kept.games.lxRefresh?.();
@@ -166,6 +170,7 @@ function studyHome(page) {
   // Study a topic's covers, loaded now, so its sheet draws them in its first frame.
   loadPictures(topicPacks().map((pack) => coverOfPack(pack.id)).filter(Boolean)).catch(() => {});
   page.replaceChildren(
+    ...[kana && lettersCard("", kana)].filter(Boolean),
     el("div", { class: "lx-study-doors" }, practice, lesson),
     // Where you are on the path: while the lessons come, it's held with the door (lesson 1 of the path's first stops, the place's words held, no link),
     // never the stops the device works out meanwhile.

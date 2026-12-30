@@ -47,7 +47,6 @@ export function trainingDoors() {
       "div",
       { class: "lx-train-doors" },
       door({ href: "#settings/mistakes", art: "📕", title: "Mistake book", sub: mistakes.ready ? `${mistakes.ready} to fix` : mistakes.open ? "All ticked for today" : "Empty. Nice", wide: true }),
-      lang === "ja" ? door({ href: "#settings/letters", art: el("span", { class: "lx-train-kanji", lang: "ja" }, "あ"), title: "Letters", sub: "Pictures, gold, real words, lookalikes", wide: true }) : null,
       stories.length ? door({ href: "#settings/stories", art: "📚", title: "Stories", sub: unread ? `${unread} new to read` : stories.some((story) => story.read) ? "More after a few lessons" : "The first opens soon", wide: true }) : null,
       lang === "ja" ? door({ href: "#settings/speed", art: "⏱️", title: "Speed", sub: speedBest() ? `Your best is ${speedBest()}` : "60 seconds of letters" }) : null,
       door({ href: "#study/session/boss", art: bossFace(boss, 48), title: "Boss fight", sub: bossBeaten() ? "Beaten. New one Monday" : `${boss.name}, ${LIVES} lives` }),

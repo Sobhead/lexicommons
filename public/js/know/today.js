@@ -30,6 +30,8 @@ import { isOwnLanguage } from "../lang/index.js";
 import { installOffer } from "../shell/settings-install.js";
 import { lessonsFinished, onDoneChange, streakNow } from "../study/done.js";
 import { scriptFirst } from "../study/deck.js";
+import { lettersCard, lettersNow } from "../study/letters-card.js";
+import { onStudySettingsChange } from "../study/settings.js";
 import { dayKey, dayLeft } from "./streak.js";
 import { onXpChange, xpNow } from "../study/xp.js";
 import { xpCard } from "../study/xp-ui.js";
@@ -485,6 +487,18 @@ export function renderToday(page, { onTranslate } = {}) {
   const keepList = el("div", { class: "lx-home-cards" });
   const keepSection = el("section", { part: "section", hidden: true }, keepList);
 
+  // Japanese's letters, two large buttons above what's next (study/letters-card.js).
+  const lettersSlot = el("div", { class: "lx-today-letters" });
+  let shownLetters = "";
+  const drawLetters = () => {
+    const state = lettersNow(now());
+    const key = JSON.stringify(state);
+    if (key === shownLetters) return;
+    shownLetters = key;
+    const card = lettersCard("today", state);
+    lettersSlot.replaceChildren(...(card ? [card] : []));
+  };
+
   let shownNext = "";
   // A change Home didn't follow while it was off the screen (waits, below).
   let waiting = false;
@@ -665,7 +679,9 @@ export function renderToday(page, { onTranslate } = {}) {
     const was = drawnFrom.split("|");
     return was.length === 5 && drawnParts().every((part, i) => i === 2 || String(part) === was[i]);
   };
+  const offSettings = onStudySettingsChange(() => alive && drawLetters());
   const drawAll = () => {
+    drawLetters();
     drawNext();
     drawProgress();
     drawBook();
@@ -684,6 +700,7 @@ export function renderToday(page, { onTranslate } = {}) {
   page.replaceChildren(
     dateLine,
     translating.node,
+    lettersSlot,
     nextSlot,
     progressSlot,
     keepSection,
@@ -758,14 +775,16 @@ export function renderToday(page, { onTranslate } = {}) {
   const onScreen = () => page.isConnected && !page.hasAttribute("data-translating");
   const follow = () => {
     if (!alive) return;
-    if (onScreen()) drawNext();
-    else waiting = true;
+    if (onScreen()) {
+      drawLetters();
+      drawNext();
+    } else waiting = true;
   };
   const offContent = onContentChange(follow);
   // The lessons' wait given up (offline, a failed download, its 15 s): no content changes, so this alone draws the card then.
   const offLessons = typeof packs.onLessonsComing === "function" ? packs.onLessonsComing(follow) : null;
   const offFrequency = onFrequency(follow);
-  const translateClosed = new MutationObserver(() => alive && waiting && onScreen() && drawNext());
+  const translateClosed = new MutationObserver(() => alive && waiting && onScreen() && (drawLetters(), drawNext()));
   translateClosed.observe(page, { attributes: true, attributeFilter: ["data-translating"] });
   // Whether reminders have paused themselves: the report (push.js) says, a moment after the page.
   report().then((r) => {
@@ -789,6 +808,7 @@ export function renderToday(page, { onTranslate } = {}) {
       return;
     }
     drawDate();
+    drawLetters();
     drawNext();
     const rest = () => {
       if (!alive) return;
@@ -821,6 +841,7 @@ export function renderToday(page, { onTranslate } = {}) {
       throwing.stop();
       waving.stop();
       offDone();
+      offSettings?.();
       offXp();
       offContentCount();
       translating.dispose();

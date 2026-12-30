@@ -2935,6 +2935,9 @@ migrations/       D1 schema
   Since 1.5, stories (`study/stories.js` which are open, `stories-ui.js`, `#settings/stories/<id>`; a read one is kept as `star:ja:stories/<id>`). They're written in
   `scripts/stories/ja.txt` and made by `scripts/build-stories.mjs` (`public/stories/ja.json`, `study/stories-list.js`), which refuses a word no lesson has taught by then. A line's
   recording is `public/audio/ja/<clip>.mp3`, named by its voice and words: a line that changes needs a new one. `test-stories.mjs`.
+  Since 1.6.2, letters have a schedule of their own (`letters.js` letterClock: 1, 3, 7, 14, 30 days…, by the day from 4 am, one clock whichever game asked; an answer before its
+  day moves nothing unless it's wrong), never the scheduler's per strength. A session brings its new ones whatever is waiting (`deck.js` LETTERS_NEW). Hiragana and Katakana are
+  sessions of their own (`#study/session/hiragana`, `katakana`), started from two buttons on Home, Study and the Letters page (`letters-card.js`). `test-script-pack.mjs`.
   Since 1.6, the mistake book (`study/mistakes.js` rules, `mistakes-now.js`, `mistakes-ui.js`, `#settings/mistakes`, session mode "mistakes"): worked out from the answers, never
   stored; right on two different days takes one out. Only what it paid is kept (`fixed:<day>`). A game that records a miss should keep what was answered (`said`). `test-mistakes.mjs`.
 - **This copy lives on D1's free plan: 100,000 rows written a day, indexes counted** (29 Dec 2026: the cron filing every language's packs for finding wrote

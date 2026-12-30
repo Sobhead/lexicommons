@@ -14,7 +14,7 @@ import { learning } from "./learning.js";
 import { studiedUnits, unitEvidence, unitState } from "./progress.js";
 import { LENGTHS, getStudySettings } from "./settings.js";
 import { lettersToday } from "./daily.js";
-import { dayKey } from "../know/streak.js";
+import { letterClock } from "./letters.js";
 import { WORDS } from "./content.js";
 import { spelledAlike } from "../lang/index.js";
 import { leansTo } from "../lang/common-words.js";
@@ -170,8 +170,11 @@ const lastAnswer = (unit, lang) => unitEvidence(unit, lang).findLast((row) => ro
  */
 const stillLearning = (unit, state, lang, script) => !state.isNew && (lastAnswer(unit, lang) === "wrong" || (script && state.right < 2));
 
-/** Whether a card is due: a script's letter for the whole of its day (from 4 am), as Anki's are, not from the very minute it was answered. */
-const isDue = (state, script, now) => state.due || (script && !state.isNew && state.dueAt > 0 && dayKey(state.dueAt) <= dayKey(now));
+/**
+ * Whether a card is due. A script's letter has one clock of its own (letters.js letterClock: 1, 3, 7, 14, 30 days…, by the day, from 4 am), whichever
+ * game asked it: by the scheduler, reading it and hearing it each came due on their own, so a letter was back nearly every day (30 Dec 2026).
+ */
+const isDue = (unit, state, lang, script, now) => (script ? letterClock(unitEvidence(unit, lang), now).due : state.due);
 
 /** How a deck stands: { total, due, again, fresh } (again: not due, but still being learned; fresh: never asked yet). */
 export function deckOverview(pack, now = Date.now()) {
@@ -184,7 +187,8 @@ export function deckOverview(pack, now = Date.now()) {
   for (const card of cards) {
     const unit = deckUnit(pack.id, card.id);
     const state = unitState(unit, { lang, now });
-    if (isDue(state, script, now)) due++;
+    if (script && stillLearning(unit, state, lang, script)) again++;
+    else if (isDue(unit, state, lang, script, now)) due++;
     else if (state.isNew) fresh++;
     else if (stillLearning(unit, state, lang, script)) again++;
   }
@@ -212,7 +216,8 @@ function gameFor(entry, state, allowed) {
   if (entry.script) {
     if (state.reviews >= 3 && state.trained.includes("hear") && !state.strengths.hear && can.includes("listen")) return { game: "listen", skill: "hear" };
     const read = ["choose", "type", "card"].filter((game) => can.includes(game));
-    return { game: read[state.reviews % read.length] ?? "card", skill: "read" };
+    // (Each letter from a place of its own in that turn, so a day's letters, learned together, aren't all asked the same way.)
+    return { game: read[state.isNew ? 0 : (state.reviews + entry.card.text.codePointAt(0)) % read.length] ?? "card", skill: "read" };
   }
   // Saying it is typed or said aloud, in turn, whichever of the two the card can play.
   const saying = SAY_GAMES.filter((game) => can.includes(game));
@@ -253,12 +258,42 @@ export function scriptFirst(firstTime, now = Date.now()) {
 }
 
 const LETTERS_BACK = 20; // letters waiting that one session takes
+const LETTERS_BACK_WITH_NEW = 12; // and beside new ones: the rest are in the next
+const LETTERS_NEW = 5; // new letters a session brings
+
+/** The parts a script pack is learned in, each a button of its own (Home, Study, the Letters page): hiragana, katakana. */
+export const LETTER_PARTS = { hiragana: "Hiragana", katakana: "Katakana" };
+
+/**
+ * How one part of the letters stands today: { total, waiting (to go over now), fresh (new ones left today), known, left (never asked yet),
+ * comes (how many are back in so many days: Map, today's under 0) }.
+ */
+export function lettersStand(pack, part = null, now = Date.now()) {
+  const lang = pack.language;
+  const cards = plainItems(pack).filter((card) => !part || scriptOf(card.text) === LETTER_PARTS[part]);
+  const comes = new Map();
+  let waiting = 0;
+  let left = 0;
+  for (const card of cards) {
+    const unit = deckUnit(pack.id, card.id);
+    const clock = letterClock(unitEvidence(unit, lang), now);
+    if (clock.isNew) {
+      left++;
+      continue;
+    }
+    const today = clock.due || clock.missed || clock.right < 2;
+    if (today) waiting++;
+    const days = today ? 0 : clock.days;
+    comes.set(days, (comes.get(days) ?? 0) + 1);
+  }
+  return { total: cards.length, waiting, fresh: Math.min(left, lettersToday([pack.id], now).left), known: cards.length - left, left, comes };
+}
 
 // Practice on all your letters: each picked or typed in turn, now and then heard, never graded by yourself.
 function allLetters(deck, entries, { allowed, step, mixed, lang, now }) {
   const known = entries.filter((entry) => !entry.state.isNew);
   if (!known.length) return { title: "Your letters", steps: [], empty: "You haven't learned any letters yet. Start with the first five.", pose: "lounge", next: { label: "Learn letters", href: `#study/session/deck/${deck.id}` } };
-  const waits = (entry) => isDue(entry.state, true, now) || stillLearning(entry.unit, entry.state, lang, true);
+  const waits = (entry) => isDue(entry.unit, entry.state, lang, true, now) || stillLearning(entry.unit, entry.state, lang, true);
   const order = [...mixed(known.filter(waits)), ...mixed(known.filter((entry) => !waits(entry)))];
   const steps = order.map((entry, i) => {
     const wanted = i % 5 === 4 ? "listen" : lastAnswer(entry.unit, lang) === "wrong" || entry.state.reviews % 2 ? "choose" : "type";
@@ -269,16 +304,21 @@ function allLetters(deck, entries, { allowed, step, mixed, lang, now }) {
 }
 
 /** A session on one deck, as plan.js hands it to the session screen. */
-export function deckSession(id, now = Date.now(), { all = false } = {}) {
+export function deckSession(id, now = Date.now(), { all = false, part = null } = {}) {
   const deck = allPacks().find((pack) => pack.id === id && plainItems(pack).length);
   if (!deck) return { title: "Study", steps: [], empty: "That deck isn't on this device.", pose: "shrug" };
   if (deck.language !== learning()) return { title: deck.name, steps: [], empty: "That deck is in another language. Switch to it in Settings → Language to study it.", pose: "shrug" };
   const settings = getStudySettings();
   const allowed = Object.keys(settings.quick.include).filter((way) => settings.quick.include[way]);
   const room = LENGTHS[settings.quick.length]?.steps ?? 8;
-  const entries = cardsOf(deck).map((entry) => ({ ...entry, state: unitState(entry.unit, { lang: deck.language, now }) }));
   const script = teachesScript(deck);
-  const due = entries.filter((entry) => isDue(entry.state, script, now)).sort((a, b) => lowest(a.state) - lowest(b.state));
+  // part: only hiragana, or only katakana.
+  const wanted = script && Object.hasOwn(LETTER_PARTS, part ?? "") ? LETTER_PARTS[part] : null;
+  const title = wanted ?? deck.name;
+  const entries = cardsOf(deck)
+    .filter((entry) => !wanted || scriptOf(entry.card.text) === wanted)
+    .map((entry) => ({ ...entry, state: unitState(entry.unit, { lang: deck.language, now }) }));
+  const due = entries.filter((entry) => isDue(entry.unit, entry.state, deck.language, script, now)).sort((a, b) => lowest(a.state) - lowest(b.state));
   const fresh = entries.filter((entry) => entry.state.isNew);
   const mixed = (list) => (script ? seededShuffle(list, `${deck.id}:${now}`) : list);
   const step = (entry, game, skill, extra = {}) => deckStepOf(deck.id, entry, game, skill, extra);
@@ -288,7 +328,11 @@ export function deckSession(id, now = Date.now(), { all = false } = {}) {
   // What's still being learned, first (stillLearning): one missed last time is shown again before it's asked, by the gentlest game it has.
   const unsure = entries.filter((entry) => stillLearning(entry.unit, entry.state, deck.language, script)).sort((a, b) => a.state.lastAt - b.state.lastAt);
   const missed = unsure.filter((entry) => lastAnswer(entry.unit, deck.language) === "wrong").slice(0, room);
-  const back = [...new Set([...missed, ...unsure, ...due])].slice(0, script ? Math.max(room, LETTERS_BACK) : room);
+  const waiting = [...new Set([...missed, ...unsure, ...due])];
+  // A script's new letters have their own places, up to the number chosen for a day (daily.js), whatever is waiting: in the room what's waiting left,
+  // eight letters to go over meant none ever came (30 Dec 2026). Each one still missed takes a new one's place.
+  const freshLetters = script ? Math.max(0, Math.min(LETTERS_NEW - missed.length, fresh.length, lettersToday([deck.id], now).left)) : 0;
+  const back = waiting.slice(0, script ? (freshLetters ? LETTERS_BACK_WITH_NEW : LETTERS_BACK) : room);
   const looks = missed.filter((entry) => back.includes(entry) && !entry.card.cloze).map((entry) => step(entry, "card", "read", { first: true, back: true, meaning: "review" }));
   const asked = mixed(back).map((entry) => {
     const { game, skill } = gameFor(entry, entry.state, allowed);
@@ -296,29 +340,34 @@ export function deckSession(id, now = Date.now(), { all = false } = {}) {
     return step(entry, gentle ? "choose" : game, gentle ? "read" : skill, { meaning: entry.state.slipping ? "slipping" : "review" });
   });
   steps.push(...looks);
-  // New ones in the room what's due leaves, none while twice a session's worth is due, and a script's none while
-  // any is still missed, then only in the place of letters learned. Each met first, asked near the end.
+  // New ones in the room what's due leaves, none while twice a session's worth is due. Each met first, asked near the end.
   const most = settings.quick.newPerSession + 2;
-  // A script's letters also stop at the number chosen for a day (daily.js).
-  const today = script ? lettersToday([deck.id], now) : null;
-  const newCount = due.length >= 2 * room ? 0 : Math.max(0, Math.min(most, Math.ceil((room - asked.length) / 2), script ? (missed.length ? 0 : Math.min(most - unsure.length, today.left)) : most));
+  const newCount = script ? freshLetters : due.length >= 2 * room ? 0 : Math.max(0, Math.min(most, Math.ceil((room - asked.length) / 2)));
   const coming = fresh.slice(0, newCount);
   steps.push(...coming.map((entry) => (entry.card.cloze ? null : step(entry, "card", "read", { first: entry.state.met === 0, meaning: "new" }))).filter(Boolean));
   const round = matchStep([...coming, ...back], deck);
   // A script's session is never only the letter or two still waiting: the ones you know fill it, those you haven't seen for longest first (30 Dec
   // 2026: with one letter left to learn and the day's number done, it was that one alone, and five others learned that day never came up).
-  const filling = script ? entries.filter((entry) => !entry.state.isNew && !back.includes(entry)).sort((a, b) => a.state.lastAt - b.state.lastAt).slice(0, Math.max(0, room - back.length - coming.length)) : [];
+  // Not beside new ones: they fill it.
+  const filling = script && !coming.length ? entries.filter((entry) => !entry.state.isNew && !back.includes(entry)).sort((a, b) => a.state.lastAt - b.state.lastAt).slice(0, Math.max(0, room - back.length - coming.length)) : [];
   asked.push(...mixed(filling).map((entry) => step(entry, ...Object.values(gameFor(entry, entry.state, allowed)), { meaning: "review" })));
   if (round && allowed.includes("match") && (script || steps.length + asked.length + coming.length + 1 <= room + newCount + looks.length)) steps.push(round);
-  steps.push(...asked);
-  for (const entry of mixed(coming)) {
+  const first = mixed(coming).map((entry) => {
     const { game, skill } = gameFor(entry, entry.state, allowed);
     // Seen just now, it's asked by the gentlest game it has: a card it was shown on is a self-grade only if nothing else fits.
-    steps.push(step(entry, game === "card" && entry.games.includes("choose") && allowed.includes("choose") ? "choose" : game, skill, { meaning: "new" }));
-  }
-  if (!steps.length) return { title: deck.name, steps: [], empty: "Nothing to go over in this deck right now.", pose: "lounge" };
+    return step(entry, game === "card" && entry.games.includes("choose") && allowed.includes("choose") ? "choose" : game, skill, { meaning: "new" });
+  });
+  // A script's new letters are asked twice, before what's waiting and after it, the second time from memory: learned today, back tomorrow.
+  if (script) {
+    const again = mixed(coming).map((entry) => {
+      const game = ["type", "listen", "choose", "card"].find((one) => entry.games.includes(one) && (one === "card" || allowed.includes(one)));
+      return step(entry, game, game === "listen" ? "hear" : "read", { meaning: "new" });
+    });
+    steps.push(...first, ...asked, ...again.reverse());
+  } else steps.push(...asked, ...first);
+  if (!steps.length) return { title, steps: [], empty: "Nothing to go over in this deck right now.", pose: "lounge" };
   // One missed comes back before the end (session.js).
-  return { title: deck.name, steps, deck: deck.id, retries: true };
+  return { title, steps, deck: deck.id, retries: true };
 }
 
 const lowest = (state) => Math.min(...state.trained.map((skill) => state.strengths[skill]?.recall ?? 1));
@@ -377,7 +426,7 @@ export function plainOfDay(now = Date.now()) {
         continue;
       }
       const state = unitState(unit, { lang, now });
-      if (state.due) due.push({ pack, card, unit, state });
+      if (isDue(unit, state, lang, teachesScript(pack), now)) due.push({ pack, card, unit, state });
       else if (state.isNew && takesNew) fresh.push({ pack, card, unit });
     }
   }

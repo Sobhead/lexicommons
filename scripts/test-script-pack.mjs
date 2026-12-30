@@ -117,11 +117,12 @@ await test("its deck: the card, Type for the sound, Match and Choose, Listening 
   const meets = session.steps.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text);
   const asks = session.steps.filter((s) => s.meaning === "new" && s.game !== "card" && s.game !== "match");
   assert(meets.length >= 3 && meets.join("") === "あいうえお".slice(0, meets.length), `met first: ${meets.join(" ")}`);
-  assert(asks.length === meets.length && asks.every((s) => s.game === "choose" && s.skill === "read"), `asked: ${asks.map((s) => `${s.card.text} ${s.game}`).join(", ")}`);
+  const twice = asks.slice(meets.length);
+  assert(asks.length === meets.length * 2 && asks.slice(0, meets.length).every((s) => s.game === "choose" && s.skill === "read") && twice.every((s) => s.game === "type" && s.skill === "read"), `asked: ${asks.map((s) => `${s.card.text} ${s.game}`).join(", ")}`);
   const typed = deck.deckInstead({ ...asks[0], entry: { ...asks[0].entry, games: ["type"] } }, new Set(["choose"]));
   assert(typed?.game === "type" && typed.skill === "read", `Type in Choose's place: ${JSON.stringify(typed && [typed.game, typed.skill])}`);
   deck.setLetterHearing(null);
-  return `first session: ${meets.join(" ")} met, then asked by ${asks[0].game}`;
+  return `first session: ${meets.join(" ")} met, then asked by ${asks[0].game}, then ${asks.at(-1).game}`;
 });
 
 await test("offered beside lesson 1 (scriptFirst) only while nothing's taught and some letters are still new; never for a deck that isn't a script", () => {
@@ -143,6 +144,7 @@ await test("missed letters come back in the session and the next one, before any
   const pack = deck.decksHere().find((p) => p.id === "kana-ja");
   // Missed, they come back: shown again, then asked, and nothing new until they're learned; a miss comes back within the session too.
   const say = (texts, outcome) => progress.record(texts.map((text) => ({ concept: deck.deckUnit("kana-ja", KANA.items.find((c) => c.text === text).id), lang: "ja", outcome, test: "pick", skill: "read" })));
+  const newOnes = (session) => session.steps.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text).join("");
   assert(deck.deckSession("kana-ja").retries === true, "a missed letter doesn't come back before the end");
   say([..."あいうえお"], "wrong");
   const after = deck.deckSession("kana-ja");
@@ -151,10 +153,10 @@ await test("missed letters come back in the session and the next one, before any
   assert(deck.deckOverview(pack).again === 5, `to learn: ${JSON.stringify(deck.deckOverview(pack))}`);
   say([..."あいう"], "right");
   say([..."あいう"], "right");
-  assert(!deck.deckSession("kana-ja").steps.some((s) => s.meaning === "new"), "new letters while two are still missed");
+  assert(newOnes(deck.deckSession("kana-ja")) === "かきく", `two still missed take two new ones' places: ${newOnes(deck.deckSession("kana-ja"))}`);
   say([..."えお"], "right");
   const later = deck.deckSession("kana-ja").steps;
-  assert(later.some((s) => s.card?.text === "え") && later.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text).join("") === "かきく", `five learned, two only once: ${later.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
+  assert(later.some((s) => s.card?.text === "え") && later.filter((s) => s.game === "card" && s.meaning === "new").map((s) => s.card.text).join("") === "かきくけこ", `five learned, two only once: ${later.map((s) => `${s.card?.text ?? ""} ${s.game}`)}`);
   // The letters chosen for a day: five have been asked today, so at 5 none is new and the round goes over the ones known; at 7, two more.
   const { setStudySetting } = await from("public/js/study/settings.js");
   const fresh = () => deck.deckSession("kana-ja").steps.filter((s) => s.game === "card" && s.meaning === "new").length;
@@ -183,6 +185,46 @@ await test("missed letters come back in the session and the next one, before any
   assert(every.map((s) => s.card.text).sort().join("") === [..."あいうえおかきくけこさしすせそ"].sort().join(""), `all: ${every.map((s) => s.card.text).join("")}`);
   assert(every.every((s) => s.game !== "card" && s.meaning !== "new"), `all, by: ${every.map((s) => s.game)}`);
   return "five missed, five asked again, none new; a day's number held; never one alone; back the next morning; all fifteen at once";
+});
+
+await test("new letters come whatever is waiting: 15 a day in three sessions beside a day's reviews, hiragana and katakana apart; learned today, back tomorrow, then 3 and 7 days on, not every day", async () => {
+  await progress.clearProgress();
+  const { setStudySetting } = await from("public/js/study/settings.js");
+  setStudySetting("daily.letters", 15);
+  const pack = deck.decksHere().find((p) => p.id === "kana-ja");
+  const DAY = 86_400_000;
+  const start = new Date();
+  start.setDate(start.getDate() - 40);
+  start.setHours(18, 0, 0, 0);
+  // A session played right: each step's answer as the session records it.
+  const play = (session, at) => {
+    const rows = session.steps.flatMap((s) => (s.game === "match" ? s.entries.map((e) => [e.unit, "read"]) : s.first ? [] : [[s.unit, s.skill]]));
+    progress.record(rows.map(([concept, skill], i) => ({ concept, lang: "ja", outcome: "right", test: "pick", skill, at: at + i * 1000 })));
+  };
+  const met = (session) => session.steps.filter((s) => s.first && s.meaning === "new").map((s) => s.card.text);
+  const seen = new Map();
+  const loads = [];
+  for (let day = 0; day < 14; day++) {
+    let fresh = 0;
+    for (let n = 0; n < 6; n++) {
+      const at = +start + day * DAY + n * 600_000;
+      const stand = deck.lettersStand(pack, "hiragana", at);
+      if (!stand.waiting && !stand.fresh) break;
+      if (!n) loads.push(stand.waiting);
+      const session = deck.deckSession("kana-ja", at, { part: "hiragana" });
+      const now = met(session);
+      if (stand.fresh) assert(now.length === Math.min(5, stand.fresh), `day ${day + 1}, session ${n + 1}: ${now.length} new with ${stand.waiting} waiting`);
+      assert(session.title === "Hiragana" && session.steps.every((s) => s.game === "match" || deck.scriptOf(s.card.text) === "Hiragana"), "katakana in a hiragana session");
+      fresh += now.length;
+      for (const s of session.steps) if (s.card && !s.first) seen.set(s.card.text, new Set([...(seen.get(s.card.text) ?? []), day]));
+      play(session, at);
+    }
+    if (day < 6) assert(fresh === 15, `day ${day + 1}: ${fresh} new of 15`);
+  }
+  assert([...seen.get("あ")].join() === "0,1,4,11", `あ came up on days ${[...seen.get("あ")]}`);
+  assert(met(deck.deckSession("kana-ja", +start + 13 * DAY, { part: "katakana" })).join("") === "アイウエオ", "katakana's own first five");
+  setStudySetting("daily.letters", 0);
+  return `reviews waiting each day: ${loads.join(" ")}; あ on days ${[...seen.get("あ")].map((d) => d + 1).join(", ")}`;
 });
 
 await test("the catalog says a pack teaches a script (catalogueEntry, packRefs), so Home can hold its link before the pack is here", async () => {

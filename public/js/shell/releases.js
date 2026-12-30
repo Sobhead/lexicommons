@@ -1,6 +1,17 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6.2",
+    name: "Letters first",
+    notes: [
+      "Hiragana and Katakana are two big buttons at the top of Home and Study. Each one starts what it has for today: letters to review and new ones",
+      "Fixed: new letters never came once you had 8 or more to go over. Now every session brings up to 5 new ones until you reach your number for the day",
+      "Letters come back after 1 day, then 3, 7, 14 and 30 days, then months. Before, the same ones could be back nearly every day. One wrong answer and it starts again",
+      "A new letter is asked twice in the session you meet it, the second time by typing it",
+      "The Letters page shows how many come back today, tomorrow and later",
+    ],
+  },
+  {
     version: "1.6.1",
     name: "Letters that come back",
     notes: [
