@@ -15,12 +15,13 @@ export const KIT_READY = true;
  *          caller's step, from 1, the last one past the end: Match climbing pair by pair)
  */
 export const ROLES = Object.freeze({
-  right: { about: "A right answer", pick: "one", files: ["right.mp3"] },
+  // Right answers are silent in this copy (30 Dec 2026): with a combo they climbed to 3.3 kHz and stayed there. Their files are still in /audio/fx/.
+  right: { about: "A right answer", pick: "one", files: [] },
   wrong: { about: "A wrong answer", pick: "one", files: ["wrong.mp3"] },
   "tile-in": { about: "A tile placed in the answer", pick: "turns", files: ["tile-in-1.mp3", "tile-in-2.mp3"] },
   "tile-out": { about: "A tile tapped back out", pick: "turns", files: ["tile-out-1.mp3", "tile-out-2.mp3"] },
-  match: { about: "Match: a pair joined, one step higher each time", pick: "step", files: ["match-1.mp3", "match-2.mp3", "match-3.mp3", "match-4.mp3", "match-5.mp3", "match-6.mp3", "match-7.mp3", "match-8.mp3"] },
-  "match-last": { about: "Match: the last pair", pick: "one", files: ["match-last.mp3"] },
+  match: { about: "Match: a pair joined, one step higher each time", pick: "step", files: [] },
+  "match-last": { about: "Match: the last pair", pick: "one", files: [] },
   "match-miss": { about: "Match: a pair that doesn't", pick: "one", files: ["match-miss.mp3"] },
   "session-done": { about: "A session finished", pick: "one", files: ["session-done.mp3"] },
   "day-counted": { about: "Today counted", pick: "one", files: ["day-counted.mp3"] },

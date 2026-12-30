@@ -1,6 +1,11 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6.5",
+    name: "Quieter",
+    notes: ["No more beep when you get something right. It got higher with every right answer in a row"],
+  },
+  {
     version: "1.6.4",
     name: "How to remember it",
     notes: [

@@ -945,7 +945,7 @@ function startSession(host, mode, arg, { onExit, onRestart, entrance = "up", try
     // Toward the day's quests (quests.js): letters are a script's cards, each of Match's pairs one.
     if (game && outcome !== "wrong" && mode === "mistakes" && !step.again) game.count("mended");
     if (game && outcome !== "wrong" && step.kind === "deck" && teachesScript(allPacks().find((pack) => pack.id === step.pack))) game.count("letters", step.entries?.length ?? 1);
-    // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish.
+    // A combo climbs a step with each right answer (Match's steps), and every tenth is its last pair's flourish. (All silent in this copy: sound-kit.js.)
     const answerSound = () => (outcome === "wrong" ? playSound("wrong") : (won?.combo ?? 0) < 2 ? playSound("right") : won.combo % 10 === 0 ? playSound("match-last") : playSound("match", { step: won.combo }));
     current.answerClear = sound && !skipped ? answerSound().clear : null;
     if (won?.xp) title = `${title} +${won.xp} XP`;
