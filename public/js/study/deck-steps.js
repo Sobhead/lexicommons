@@ -118,14 +118,27 @@ export function deckStep(step, s) {
       keep("card", outcome);
       s.results[s.index()] = outcome === "wrong" ? "wrong" : "right";
       if (outcome === "wrong") s.bringBack();
+      if (outcome === "wrong" && help) return remember();
       s.advance();
+    };
+    // A letter you didn't know: it stays, with the picture to remember it by, and is said again. Nothing goes on until you've looked.
+    const remember = () => {
+      s.current().grade = null;
+      s.current().continue = () => s.advance();
+      asks.firstElementChild.textContent = "Remember it like this";
+      help.hidden = false;
+      help.setAttribute("data-big", "");
+      shown.setAttribute("data-compact", "");
+      s.setBar(null, el("div", { class: "lx-answer-actions" }, ui.button("Got it", { variant: "white", size: "lg", block: true, icon: "check", onclick: () => s.advance() })));
+      s.fit();
+      if (s.settings.listening.answers) shown.lxPlay();
     };
     const reveal = () => {
       if (s.current().revealed) return;
       shown.lxReveal();
       s.current().revealed = true;
       if (script && s.settings.listening.cards) shown.lxPlay();
-      if (help) help.hidden = false;
+      if (help && step.first) help.hidden = false;
       if (help) s.fit();
       // Shown, its "?" leads the row: the card's drawer (what else it carried, the words in it).
       const page = cardPage(card, { say, unit: step.unit });
@@ -137,17 +150,18 @@ export function deckStep(step, s) {
         s.current().grade = (knew) => done(knew ? "right" : "wrong");
         s.setBar(
           null,
-          el("div", { class: "lx-answer-actions" }, learn, ui.button("Not yet", { variant: "gray", size: "lg", icon: "cross", onclick: () => done("wrong") }), ui.button("I knew it", { variant: "white", size: "lg", icon: "check", onclick: () => done("right") })),
+          el("div", { class: "lx-answer-actions lx-grade-actions" }, learn, ui.button("Not yet", { variant: "gray", size: "lg", icon: "cross", onclick: () => done("wrong") }), ui.button("I knew it", { variant: "white", size: "lg", icon: "check", onclick: () => done("right") })),
         );
       }
     };
     s.current().reveal = reveal;
     if (script) shown.setAttribute("data-letter", "");
-    // A letter's picture, once it's shown how it's said. One you've never seen is shown at once: there's nothing to guess from yet.
+    // A letter's picture: when you didn't know it (remember). One you've never seen is shown at once: there's nothing to guess from yet.
     const help = script && lang === "ja" ? letterHelp(card.text, { onReady: () => s.fit() }) : null;
     if (help) help.hidden = true;
     const meeting = Boolean(help && step.first);
-    s.show(s.prompt(meeting ? (step.back ? "Look again" : "A new letter") : script ? "Read it" : `Read it in ${learningName()}`, null), shown, ...(help ? [help] : []));
+    const asks = s.prompt(meeting ? (step.back ? "Look again" : "A new letter") : script ? "Read it" : `Read it in ${learningName()}`, null);
+    s.show(asks, shown, ...(help ? [help] : []));
     // (A letter is said once it's shown how it's said: heard before, it's the answer given away.)
     if (s.settings.listening.cards && !script) shown.lxPlay();
     s.setBar(null, el("div", { class: "lx-answer-actions" }, ui.button(script ? "Show how it's said" : "Show the other side", { variant: "white", size: "lg", block: true, icon: "eye", onclick: reveal })));
@@ -291,7 +305,9 @@ export function deckStep(step, s) {
           // No right or wrong at the end: the last pair has just sounded.
           // Its "?" opens the round's cards, the missed first, each opening as its card.
           const pairs = step.entries.map((entry) => ({ unit: entry.unit, nl: entry.card.text, en: entry.card.means, page: cardPage(entry.card, { unit: entry.unit, say: (options) => voice.speakCard({ text: entry.card.text, clip: entry.sound, lang }, options) }) }));
-          s.finishStep(misses ? "wrong" : "right", { sound: false, feedbackMeaning: misses ? "wrong" : "right", title: misses ? `Matched, with ${misses} ${misses === 1 ? "miss" : "misses"}` : "All matched", text: null, learn: roundPage(pairs, missed) });
+          // The letters you mixed up: how to remember them, two at most (the rest are behind its "?").
+          const tricks = script && lang === "ja" ? step.entries.filter((entry) => missed.has(entry.unit)).slice(0, 2).map((entry) => letterHelp(entry.card.text, { small: true, onReady: () => s.fit() })) : [];
+          s.finishStep(misses ? "wrong" : "right", { sound: false, feedbackMeaning: misses ? "wrong" : "right", title: misses ? `Matched, with ${misses} ${misses === 1 ? "miss" : "misses"}` : "All matched", text: null, learn: roundPage(pairs, missed), ...(tricks.length ? { also: tricks } : {}) });
         },
       },
     );

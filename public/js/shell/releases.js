@@ -1,6 +1,15 @@
 // This copy's own version numbers and what each brought, newest first: Settings → About. (The ?v= on its files is the build, not this.)
 export const RELEASES = [
   {
+    version: "1.6.4",
+    name: "How to remember it",
+    notes: [
+      "Tap Not yet on a letter and it stays: you see the picture to remember it by, bigger, and hear it again. Got it goes on",
+      "Mix letters up in Match and their pictures show at the end",
+      "The picture no longer shows when you knew the letter",
+    ],
+  },
+  {
     version: "1.6.3",
     name: "Sound after",
     notes: ["Letter cards stay quiet while you think. The sound plays when you tap Show how it's said, right before I knew it or Not yet"],
